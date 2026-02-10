@@ -1,0 +1,5 @@
+{
+  "name": "Gestor de Reservas",
+  "description": "App gestor de reservas para apartamentos Costa España e Praia do Forte, com controle de serviços e calendário unificado.",
+  "requestFramePermissions": []
+}
