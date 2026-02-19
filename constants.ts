@@ -60,4 +60,4 @@ export const INITIAL_SERVICES: Service[] = [
   }
 ];
 
-export const BG_HOME = "https://lh3.googleusercontent.com/aida-public/AB6AXuCxW-VVQ94rEz_DZc7q50KZxkGv1OGExxetz2hTR7eriOh7WGj-j6IPAbwOA4Z7v8vA6yK0eEgEuPdIMtyas8YEZ98L0A3by0CtxQhpI7KaWkg5S7aKLQEjtypK2cPQ7qBry6klkt0KRGMzmiI8UDijiSWdNgKDlQ-5HGsKy7qpFw1v41nvxWhBMChi37mXcR9W0mau6rMhXUBdKyApycbxWZ_vaZw81ziE8flwOJ9k5VxbLCBFoaf7dLKKdSIADqyDHZQ-JnDsbZWo";
+export const BG_HOME = "https://i.ibb.co/dwX1Nvgd/gestor-reservas-bg.avif";

@@ -1,7 +1,9 @@
 
 export const getCostaEspanaLinen = (guests: number, nights: number): string[] => {
   const isLong = nights > 5;
-  const g = Math.min(Math.max(guests, 1), 4); // Clamps between 1 and 4 as per rules
+  // Ensure we have a valid number for lookup. If guests is NaN/0/undefined, fallback to 1.
+  const validGuests = (guests && !isNaN(guests)) ? guests : 1;
+  const g = Math.min(Math.max(validGuests, 1), 4); 
 
   const rules: Record<number, { short: string[], long: string[] }> = {
     1: {
@@ -56,5 +58,8 @@ export const getCostaEspanaLinen = (guests: number, nights: number): string[] =>
     }
   };
 
-  return isLong ? rules[g].long : rules[g].short;
+  const rule = rules[g];
+  if (!rule) return [];
+
+  return isLong ? rule.long : rule.short;
 };

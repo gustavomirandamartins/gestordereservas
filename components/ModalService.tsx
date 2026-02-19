@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { ApartmentId, Service, ServiceType } from '../types';
 import { X, Calendar, Clock, Check, Trash2 } from 'lucide-react';
@@ -56,7 +57,7 @@ const ModalService: React.FC<ModalServiceProps> = ({ isOpen, onClose, onSave, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-md bg-white/80 backdrop-blur-xl border border-white/50 rounded-[2.5rem] shadow-2xl p-6 overflow-hidden animate-in fade-in zoom-in duration-200">
         
