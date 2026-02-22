@@ -60,4 +60,4 @@ export const INITIAL_SERVICES: Service[] = [
   }
 ];
 
-export const BG_HOME = "https://i.ibb.co/dwX1Nvgd/gestor-reservas-bg.avif";
+export const BG_HOME = "https://i.ibb.co/MwyrWTg/gestordereservas-background.avif";
