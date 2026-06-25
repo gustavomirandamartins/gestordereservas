@@ -75,10 +75,10 @@ const DetailedAgenda: React.FC<DetailedAgendaProps> = ({ apartmentId, reservatio
 
   const getServiceColor = (type: ServiceType) => {
     switch (type) {
-      case ServiceType.CLEANING: return 'bg-amber-100 text-amber-700 border-amber-200';
-      case ServiceType.POOL: return 'bg-blue-100 text-blue-700 border-blue-200';
-      case ServiceType.MAINTENANCE: return 'bg-slate-200 text-slate-700 border-slate-300';
-      default: return 'bg-gray-100 text-gray-700';
+      case ServiceType.CLEANING: return 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+      case ServiceType.POOL: return 'bg-blue-500/20 text-blue-300 border-blue-500/30';
+      case ServiceType.MAINTENANCE: return 'bg-slate-500/20 text-slate-300 border-slate-500/30';
+      default: return 'bg-slate-800/50 text-slate-300 border-slate-700';
     }
   };
 
@@ -86,7 +86,7 @@ const DetailedAgenda: React.FC<DetailedAgendaProps> = ({ apartmentId, reservatio
     <div className="w-full">
       {/* Sticky Header */}
       <div className="sticky top-0 z-20 bg-white/40 backdrop-blur-md border-b border-white/20 p-4 flex items-center justify-between rounded-t-[2.5rem]">
-        <button onClick={handlePrevMonth} className="p-2 rounded-full hover:bg-black/5 text-white transition-colors">
+        <button onClick={handlePrevMonth} className="p-2 rounded-full hover:bg-white/10 text-white transition-colors">
           <ChevronLeft className="w-6 h-6" />
         </button>
         <div className="text-center">
@@ -95,7 +95,7 @@ const DetailedAgenda: React.FC<DetailedAgendaProps> = ({ apartmentId, reservatio
           </h3>
         </div>
         <div className="flex gap-2">
-            <button onClick={handleNextMonth} className="p-2 rounded-full hover:bg-black/5 text-white transition-colors">
+            <button onClick={handleNextMonth} className="p-2 rounded-full hover:bg-white/10 text-white transition-colors">
             <ChevronRight className="w-6 h-6" />
             </button>
             {onClose && (
@@ -143,57 +143,57 @@ const DetailedAgenda: React.FC<DetailedAgendaProps> = ({ apartmentId, reservatio
                   const isCurrentRes = today >= rStart && today <= rEnd;
                   
                   return (
-                    <div key={res.id} className={`rounded-xl p-3 border-l-4 shadow-sm relative group ${isCosta ? 'bg-red-50 border-l-red-500' : 'bg-green-50 border-l-green-500'} ${isCurrentRes ? 'ring-2 ring-white' : ''}`}>
+                    <div key={res.id} className={`rounded-xl p-3 border-l-4 shadow-sm relative group ${isCosta ? 'bg-slate-800/80 border-l-red-500' : 'bg-slate-800/80 border-l-green-500'} ${isCurrentRes ? 'ring-2 ring-white' : ''}`}>
                       {onEditReservation && (
                           <button 
                             onClick={(e) => { e.stopPropagation(); onEditReservation(res); }} 
-                            className="absolute top-2 right-2 p-1.5 bg-white/50 hover:bg-white rounded-full text-slate-500 transition-colors"
+                            className="absolute top-2 right-2 p-1.5 bg-white/5 hover:bg-white/20 rounded-full text-slate-400 transition-colors"
                           >
                               <Edit2 className="w-3 h-3" />
                           </button>
                       )}
                       <div className="flex justify-between items-start mb-1 pr-6">
                         <div>
-                           <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded ${isCosta ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
+                           <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded ${isCosta ? 'bg-red-500/20 text-red-300' : 'bg-green-500/20 text-green-300'}`}>
                              {isCosta ? 'Costa España' : 'Praia do Forte'}
                            </span>
-                           <h4 className="text-sm font-bold text-slate-900 mt-1">{res.guestName}</h4>
+                           <h4 className="text-sm font-bold text-white mt-1">{res.guestName}</h4>
                         </div>
-                        <span className="text-[9px] font-bold bg-white/80 px-2 py-1 rounded-md text-slate-500 uppercase border border-slate-100">
+                        <span className="text-[9px] font-bold bg-white/10 px-2 py-1 rounded-md text-slate-300 uppercase border border-white/10">
                           {res.platform}
                         </span>
                       </div>
                       
                       <div className="grid grid-cols-2 gap-2 mt-2">
-                        <div className={`flex items-center gap-1.5 p-1.5 rounded-lg ${isCheckIn ? 'bg-white shadow-sm ring-1 ring-black/5' : 'opacity-50'}`}>
-                          <div className={`w-1.5 h-1.5 rounded-full ${isCheckIn ? 'bg-green-500 animate-pulse' : 'bg-slate-300'}`} />
+                        <div className={`flex items-center gap-1.5 p-1.5 rounded-lg ${isCheckIn ? 'bg-white/10 shadow-sm border border-white/5' : 'opacity-50'}`}>
+                          <div className={`w-1.5 h-1.5 rounded-full ${isCheckIn ? 'bg-green-400 animate-pulse' : 'bg-slate-500'}`} />
                           <div className="flex flex-col">
                             <span className="text-[8px] font-bold uppercase text-slate-400">Entrada</span>
-                            <span className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
+                            <span className="text-[10px] font-bold text-slate-300 flex items-center gap-1">
                                {new Date(res.checkIn).toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'})}
-                               {isCheckIn && <span className="text-slate-900 ml-1">{res.checkInTime}h</span>}
+                               {isCheckIn && <span className="text-white ml-1">{res.checkInTime}h</span>}
                             </span>
                           </div>
                         </div>
 
-                        <div className={`flex items-center gap-1.5 p-1.5 rounded-lg ${isCheckOut ? 'bg-white shadow-sm ring-1 ring-black/5' : 'opacity-50'}`}>
-                          <div className={`w-1.5 h-1.5 rounded-full ${isCheckOut ? 'bg-red-500 animate-pulse' : 'bg-slate-300'}`} />
+                        <div className={`flex items-center gap-1.5 p-1.5 rounded-lg ${isCheckOut ? 'bg-white/10 shadow-sm border border-white/5' : 'opacity-50'}`}>
+                          <div className={`w-1.5 h-1.5 rounded-full ${isCheckOut ? 'bg-red-400 animate-pulse' : 'bg-slate-500'}`} />
                           <div className="flex flex-col">
                             <span className="text-[8px] font-bold uppercase text-slate-400">Saída</span>
-                            <span className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
+                            <span className="text-[10px] font-bold text-slate-300 flex items-center gap-1">
                                {new Date(res.checkOut).toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'})}
-                               {isCheckOut && <span className="text-slate-900 ml-1">{res.checkOutTime}h</span>}
+                               {isCheckOut && <span className="text-white ml-1">{res.checkOutTime}h</span>}
                             </span>
                           </div>
                         </div>
                       </div>
                       
                       <div className="mt-2 flex items-center gap-2">
-                         <div className="flex items-center gap-1 bg-black/5 px-2 py-0.5 rounded text-[10px] font-bold text-slate-600">
+                         <div className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded text-[10px] font-bold text-slate-300">
                             <Users className="w-3 h-3" /> {res.guests}
                          </div>
                          {!hidePrice && res.price && (
-                             <div className="flex items-center gap-1 bg-black/5 px-2 py-0.5 rounded text-[10px] font-bold text-slate-600">
+                             <div className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded text-[10px] font-bold text-slate-300">
                                 R$ {res.price}
                              </div>
                          )}
@@ -206,7 +206,7 @@ const DetailedAgenda: React.FC<DetailedAgendaProps> = ({ apartmentId, reservatio
                 {dayServices.map(serv => (
                   <div key={serv.id} className={`flex items-center justify-between p-2.5 rounded-xl border relative ${getServiceColor(serv.type)}`}>
                      <div className="flex items-center gap-3">
-                        <div className="p-1.5 bg-white/50 rounded-lg">
+                        <div className="p-1.5 bg-slate-900/50 rounded-lg">
                            {getServiceIcon(serv.type)}
                         </div>
                         <div>
@@ -215,13 +215,13 @@ const DetailedAgenda: React.FC<DetailedAgendaProps> = ({ apartmentId, reservatio
                         </div>
                      </div>
                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1 bg-white/50 px-2 py-1 rounded-lg text-[10px] font-bold">
+                        <div className="flex items-center gap-1 bg-slate-900/50 px-2 py-1 rounded-lg text-[10px] font-bold">
                             <Clock className="w-3 h-3" /> {serv.time}
                         </div>
                         {onEditService && (
                             <button 
                                 onClick={(e) => { e.stopPropagation(); onEditService(serv); }}
-                                className="p-1.5 bg-white/50 hover:bg-white rounded-full text-slate-500 transition-colors"
+                                className="p-1.5 bg-slate-900/50 hover:bg-slate-900 rounded-full text-white transition-colors"
                             >
                                 <Edit2 className="w-3 h-3" />
                             </button>

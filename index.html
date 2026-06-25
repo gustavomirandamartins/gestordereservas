@@ -31,27 +31,29 @@
       };
     </script>
     <style>
-      /* Glassmorphism Utilities - Updated for more transparency */
+      /* Glassmorphism Utilities - Updated for Dark Theme */
       .glass-panel {
-        background: rgba(255, 255, 255, 0.6);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(15, 23, 42, 0.4);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
       }
       .glass-card {
-        background: rgba(255, 255, 255, 0.35);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(30, 41, 59, 0.4);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
       }
       .glass-input {
-        background: rgba(255, 255, 255, 0.25);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        background: rgba(15, 23, 42, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        color: #f8fafc;
       }
       .bg-radial-gradient {
-        background: radial-gradient(circle at center, transparent 0%, rgba(0,0,0,0.4) 100%);
+        background: radial-gradient(circle at top, transparent 0%, rgba(2, 6, 23, 0.9) 100%);
       }
       body {
          min-height: 100vh;
@@ -86,8 +88,13 @@
 </script>
 <link rel="stylesheet" href="/index.css">
 </head>
-  <body class="bg-slate-900 text-slate-900 antialiased selection:bg-cyan-500 selection:text-white">
-    <div id="root"></div>
+  <body class="bg-slate-950 text-slate-200 antialiased selection:bg-cyan-500 selection:text-white">
+    <div class="fixed inset-0 z-0 pointer-events-none">
+      <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-primary/20 blur-[100px]"></div>
+      <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-accent/20 blur-[100px]"></div>
+      <div class="absolute top-[40%] left-[60%] w-[30%] h-[30%] rounded-full bg-secondary/10 blur-[80px]"></div>
+    </div>
+    <div id="root" class="relative z-10 w-full h-full"></div>
   <script type="module" src="/index.tsx"></script>
 </body>
 </html>
