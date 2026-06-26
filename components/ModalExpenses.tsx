@@ -129,9 +129,7 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
   };
 
   const handleDeleteExpenseLocal = (id: string) => {
-    if (window.confirm("Deseja realmente excluir esta despesa?")) {
-      onDeleteExpense?.(id);
-    }
+    onDeleteExpense?.(id);
   };
 
   const data = useMemo(() => {
@@ -165,12 +163,46 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
     const fixedCosts = ["Condomínio", "Energia", "Internet"];
     if (apartmentId === ApartmentId.COSTA) fixedCosts.push("Piscina");
 
+    const monthNameFull = new Date(
+      selectedYear,
+      selectedMonth,
+      1,
+    ).toLocaleString("pt-BR", { month: "long" });
+    const formattedMonth =
+      monthNameFull.charAt(0).toUpperCase() + monthNameFull.slice(1);
+    const referenceSuffix = ` - ${formattedMonth} ${selectedYear}`;
+
     const pendingFixed = fixedCosts.filter((name) => {
-      // Check if there is a paid fixed cost for THIS month with THIS name
-      const isPaidThisMonth = paid.some(
-        (e) => e.type === "fixed" && e.description === name,
-      );
-      return !isPaidThisMonth;
+      const isPaidForThisMonth = aptExpenses.some((e) => {
+        if (e.type !== "fixed" || e.status !== "paid") return false;
+
+        const desc = e.description.trim();
+
+        // Exact match with new standard
+        if (desc === `${name}${referenceSuffix}`) return true;
+
+        // Fuzzy match: e.g. "Energia março 2026"
+        if (
+          desc.toLowerCase().startsWith(name.toLowerCase()) &&
+          desc.toLowerCase().includes(monthNameFull.toLowerCase()) &&
+          desc.includes(selectedYear.toString())
+        ) {
+          return true;
+        }
+
+        // Fallback for legacy generic names (e.g., just "Energia")
+        // We assume it belongs to the month it was actually paid
+        if (desc === name) {
+          if (!e.date) return false;
+          const d = new Date(e.date);
+          return (
+            d.getMonth() === selectedMonth && d.getFullYear() === selectedYear
+          );
+        }
+
+        return false;
+      });
+      return !isPaidForThisMonth;
     });
 
     return {
@@ -262,7 +294,15 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
                         </p>
                       </div>
                       <button
-                        onClick={() => openPaymentForm(name, "fixed")}
+                        onClick={() => {
+                          const monthName = new Date(
+                            selectedYear,
+                            selectedMonth,
+                            1,
+                          ).toLocaleString("pt-BR", { month: "long" });
+                          const desc = `${name} - ${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${selectedYear}`;
+                          openPaymentForm(desc, "fixed");
+                        }}
                         className="bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-full transition-colors"
                       >
                         Pagar
@@ -376,7 +416,7 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
 
           <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-slate-900 via-slate-900 to-transparent">
             <button
-              onClick={() => openPaymentForm("Nova Despesa", "manual")}
+              onClick={() => openPaymentForm("", "manual")}
               className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg"
             >
               <Plus className="w-5 h-5" /> Registrar Pagamento Avulso
