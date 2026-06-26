@@ -135,6 +135,76 @@ const ModalReport: React.FC<ModalReportProps> = ({
     const fee15 = totalRevenue * 0.15;
     const saldoMes = totalRevenue - totalExpenses - fee15;
 
+    // Calcular saldo acumulado do ano
+    let saldoAno = 0;
+
+    const currentDate = new Date();
+    const currentMonth = currentDate.getMonth();
+    const currentYear = currentDate.getFullYear();
+
+    // Se o mês selecionado for no futuro em relação ao mês/ano atual real, o acumulado fica zerado
+    if (
+      selectedYear > currentYear ||
+      (selectedYear === currentYear && selectedMonth > currentMonth)
+    ) {
+      saldoAno = 0;
+    } else {
+      let totalRevenueAno = 0;
+      let totalExpensesAno = 0;
+
+      aptExpenses.forEach((e) => {
+        if (e.date && e.status === "paid") {
+          const d = new Date(e.date);
+          // Soma apenas até o mês selecionado no ano
+          if (
+            d.getFullYear() === selectedYear &&
+            d.getMonth() <= selectedMonth
+          ) {
+            totalExpensesAno += e.value || 0;
+          }
+        }
+      });
+
+      aptReservations.forEach((r) => {
+        const checkIn =
+          typeof r.checkIn === "string"
+            ? new Date(r.checkIn)
+            : new Date(r.checkIn);
+        const checkOut =
+          typeof r.checkOut === "string"
+            ? new Date(r.checkOut)
+            : new Date(r.checkOut);
+        checkIn.setHours(0, 0, 0, 0);
+        checkOut.setHours(0, 0, 0, 0);
+
+        const totalNights = Math.max(
+          1,
+          Math.round(
+            (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24),
+          ),
+        );
+        const pricePerNight = r.price ? r.price / totalNights : 0;
+
+        let nightsInThisYear = 0;
+        for (let i = 0; i < totalNights; i++) {
+          const nightDate = new Date(checkIn);
+          nightDate.setDate(checkIn.getDate() + i);
+          // Soma apenas as noites que ocorrem até o mês selecionado
+          if (
+            nightDate.getFullYear() === selectedYear &&
+            nightDate.getMonth() <= selectedMonth
+          ) {
+            nightsInThisYear++;
+          }
+        }
+
+        totalRevenueAno += pricePerNight * nightsInThisYear;
+      });
+
+      const fee15Ano = totalRevenueAno * 0.15;
+      saldoAno = totalRevenueAno - totalExpensesAno - fee15Ano;
+    }
+
     return {
       daysWithGuest,
       totalDaysInMonth,
@@ -145,6 +215,7 @@ const ModalReport: React.FC<ModalReportProps> = ({
       avgPerDayOfMonth,
       fee15,
       saldoMes,
+      saldoAno,
     };
   }, [apartmentId, reservations, expenses, selectedMonth, selectedYear]);
 
@@ -280,18 +351,31 @@ const ModalReport: React.FC<ModalReportProps> = ({
             </div>
           </div>
 
-          <div className="bg-gradient-to-r from-blue-500/30 to-indigo-500/30 border border-blue-400/30 rounded-xl p-4 flex items-center justify-between mt-2 shadow-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-blue-500/40 flex items-center justify-center shadow-inner">
-                <Wallet className="w-4 h-4 text-white" />
+          <div className="bg-gradient-to-r from-blue-500/30 to-indigo-500/30 border border-blue-400/30 rounded-xl p-4 flex flex-col gap-3 mt-2 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-blue-500/40 flex items-center justify-center shadow-inner">
+                  <Wallet className="w-4 h-4 text-white" />
+                </div>
+                <p className="text-xs text-blue-200 uppercase tracking-wider font-bold">
+                  Saldo do Mês
+                </p>
               </div>
-              <p className="text-xs text-blue-200 uppercase tracking-wider font-bold">
-                Saldo do Mês
+              <p className="text-white font-black text-lg">
+                {formatCurrency(report.saldoMes)}
               </p>
             </div>
-            <p className="text-white font-black text-lg">
-              {formatCurrency(report.saldoMes)}
-            </p>
+
+            <div className="flex items-center justify-between border-t border-white/10 pt-2">
+              <p className="text-[10px] text-slate-300 uppercase tracking-wider font-bold">
+                Acumulado do Ano ({selectedYear})
+              </p>
+              <p
+                className={`font-black text-sm ${report.saldoAno < 0 ? "text-red-400" : "text-slate-200"}`}
+              >
+                {formatCurrency(report.saldoAno)}
+              </p>
+            </div>
           </div>
         </div>
       </div>

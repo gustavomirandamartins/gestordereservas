@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Calendar as CalendarIcon,
   Clock,
+  Edit2,
+  Trash2,
 } from "lucide-react";
 import {
   ApartmentId,
@@ -23,6 +25,7 @@ interface ModalExpensesProps {
   services: Service[];
   expenses: Expense[];
   onSaveExpense: (expense: Expense) => void;
+  onDeleteExpense?: (id: string) => void;
 }
 
 const ModalExpenses: React.FC<ModalExpensesProps> = ({
@@ -32,6 +35,7 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
   services,
   expenses,
   onSaveExpense,
+  onDeleteExpense,
 }) => {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -49,28 +53,71 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
     undefined,
   );
 
+  const [editExpenseId, setEditExpenseId] = useState<string | null>(null);
+
   const openPaymentForm = (
     desc: string,
     type: "manual" | "fixed" | "service",
     serviceId?: string,
+    expenseToEdit?: Expense,
   ) => {
-    setPayDesc(desc);
-    setPayValue("");
-    setPayDate(new Date().toISOString().split("T")[0]);
-    setPayType(type);
-    setPayServiceId(serviceId);
+    if (expenseToEdit) {
+      setEditExpenseId(expenseToEdit.id);
+      setPayDesc(expenseToEdit.description);
+      setPayValue(
+        new Intl.NumberFormat("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        }).format(expenseToEdit.value || 0),
+      );
+      setPayDate(
+        expenseToEdit.date
+          ? new Date(expenseToEdit.date).toISOString().split("T")[0]
+          : new Date().toISOString().split("T")[0],
+      );
+      setPayType(expenseToEdit.type || "manual");
+      setPayServiceId(expenseToEdit.serviceId);
+    } else {
+      setEditExpenseId(null);
+      setPayDesc(desc);
+      setPayValue("");
+      setPayDate(new Date().toISOString().split("T")[0]);
+      setPayType(type);
+      setPayServiceId(serviceId);
+    }
     setPaymentFormOpen(true);
+  };
+
+  const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "");
+    if (!value) {
+      setPayValue("");
+      return;
+    }
+    const numberValue = Number(value) / 100;
+    setPayValue(
+      new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      }).format(numberValue),
+    );
   };
 
   const handleSavePayment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!apartmentId) return;
 
+    const parsedValue = Number(payValue.replace(/\D/g, "")) / 100;
+
+    if (parsedValue <= 0) {
+      return; // Prevenir salvar com valor zerado
+    }
+
     const newExpense: Expense = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: editExpenseId || Math.random().toString(36).substring(2, 9),
       apartmentId,
       description: payDesc,
-      value: Number(payValue),
+      value: parsedValue,
       date: new Date(`${payDate}T12:00:00`),
       type: payType,
       serviceId: payServiceId,
@@ -79,6 +126,12 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
 
     onSaveExpense(newExpense);
     setPaymentFormOpen(false);
+  };
+
+  const handleDeleteExpenseLocal = (id: string) => {
+    if (window.confirm("Deseja realmente excluir esta despesa?")) {
+      onDeleteExpense?.(id);
+    }
   };
 
   const data = useMemo(() => {
@@ -271,7 +324,7 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
                       key={e.id}
                       className="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between"
                     >
-                      <div>
+                      <div className="flex-1">
                         <p className="text-white font-bold text-sm">
                           {e.description}
                         </p>
@@ -281,13 +334,38 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
                             new Date(e.date).toLocaleDateString("pt-BR")}
                         </p>
                       </div>
-                      <div className="text-right">
-                        <p className="text-white font-bold">
-                          {formatCurrency(e.value || 0)}
-                        </p>
-                        <p className="text-[10px] text-green-400 font-bold uppercase flex items-center gap-1 justify-end">
-                          <CheckCircle2 className="w-3 h-3" /> Pago
-                        </p>
+                      <div className="text-right flex-shrink-0 flex items-center gap-3">
+                        <div className="flex gap-1.5 opacity-80">
+                          <button
+                            onClick={() =>
+                              openPaymentForm(
+                                e.description,
+                                e.type,
+                                e.serviceId,
+                                e,
+                              )
+                            }
+                            className="p-1.5 rounded-full hover:bg-white/10 text-slate-300 transition-colors"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          {onDeleteExpense && (
+                            <button
+                              onClick={() => handleDeleteExpenseLocal(e.id)}
+                              className="p-1.5 rounded-full hover:bg-red-500/20 text-red-400 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-white font-bold">
+                            {formatCurrency(e.value || 0)}
+                          </p>
+                          <p className="text-[10px] text-green-400 font-bold uppercase flex items-center gap-1 justify-end">
+                            <CheckCircle2 className="w-3 h-3" /> Pago
+                          </p>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -318,7 +396,7 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
           </div>
 
           <h2 className="text-xl font-black text-white mb-6">
-            Registrar Pagamento
+            {editExpenseId ? "Editar Despesa" : "Registrar Pagamento"}
           </h2>
 
           <form onSubmit={handleSavePayment} className="space-y-4">
@@ -341,13 +419,13 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
                 Valor (R$)
               </label>
               <input
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="numeric"
                 required
                 value={payValue}
-                onChange={(e) => setPayValue(e.target.value)}
+                onChange={handleValueChange}
                 className="glass-input w-full rounded-2xl py-3 px-4 text-sm font-bold text-white placeholder:text-slate-500"
-                placeholder="0.00"
+                placeholder="R$ 0,00"
               />
             </div>
 
@@ -368,7 +446,7 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
               type="submit"
               className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3.5 rounded-2xl mt-4 transition-all active:scale-95"
             >
-              Salvar Pagamento
+              {editExpenseId ? "Salvar Alterações" : "Salvar Pagamento"}
             </button>
           </form>
         </div>

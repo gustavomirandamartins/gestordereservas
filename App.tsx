@@ -54,6 +54,9 @@ export default function App() {
 
   const loadData = async () => {
     setIsLoaded(false);
+    let resDataLocal = [];
+    let servDataLocal = [];
+    let expDataLocal = [];
     try {
       const [resData, servData, expData] = await Promise.all([
         storage.getReservations(),
@@ -66,6 +69,36 @@ export default function App() {
       setFirebaseError(null);
     } catch (e: any) {
       console.warn("Modo Híbrido: Falha na conexão Firestore.");
+
+      // Carregar localmente em caso de falha
+      const localRes = localStorage.getItem("bahia_gestor_reservations");
+      if (localRes)
+        resDataLocal = JSON.parse(localRes).map((r: any) => ({
+          ...r,
+          checkIn: new Date(r.checkIn),
+          checkOut: new Date(r.checkOut),
+        }));
+      else resDataLocal = INITIAL_RESERVATIONS;
+
+      const localServ = localStorage.getItem("bahia_gestor_services");
+      if (localServ)
+        servDataLocal = JSON.parse(localServ).map((s: any) => ({
+          ...s,
+          date: new Date(s.date),
+        }));
+      else servDataLocal = INITIAL_SERVICES;
+
+      const localExp = localStorage.getItem("bahia_gestor_expenses");
+      if (localExp)
+        expDataLocal = JSON.parse(localExp).map((e: any) => ({
+          ...e,
+          date: e.date ? new Date(e.date) : undefined,
+        }));
+
+      setReservations(resDataLocal);
+      setServices(servDataLocal);
+      setExpenses(expDataLocal);
+
       if (e.code === "permission-denied") {
         setFirebaseError("Permissão negada no Firestore.");
       }
@@ -249,20 +282,29 @@ export default function App() {
     }
   };
 
+  const handleDeleteExpense = async (id: string) => {
+    setExpenses((prev) => prev.filter((e) => e.id !== id));
+    try {
+      await storage.deleteExpense(id);
+    } catch (e) {
+      console.error("Erro ao excluir despesa no Firebase:", e);
+    }
+  };
+
   const handleSaveExpense = async (expense: Expense) => {
+    setExpenses((prev) => {
+      const index = prev.findIndex((e) => e.id === expense.id);
+      if (index >= 0) {
+        const newArray = [...prev];
+        newArray[index] = expense;
+        return newArray;
+      }
+      return [...prev, expense];
+    });
     try {
       await storage.saveExpense(expense);
-      setExpenses((prev) => {
-        const index = prev.findIndex((e) => e.id === expense.id);
-        if (index >= 0) {
-          const newArray = [...prev];
-          newArray[index] = expense;
-          return newArray;
-        }
-        return [...prev, expense];
-      });
     } catch (e) {
-      console.error("Erro ao salvar despesa:", e);
+      console.error("Erro ao salvar despesa no Firebase:", e);
     }
   };
 
@@ -702,6 +744,7 @@ export default function App() {
                         services={services}
                         onDateClick={(d) => {
                           setSelectedDate(d);
+                          setDayDetailsFilterApt(ApartmentId.COSTA);
                           setDayDetailsOpen(true);
                         }}
                         compact={true}
@@ -721,6 +764,7 @@ export default function App() {
                         services={services}
                         onDateClick={(d) => {
                           setSelectedDate(d);
+                          setDayDetailsFilterApt(ApartmentId.FORTE);
                           setDayDetailsOpen(true);
                         }}
                         compact={true}
@@ -735,6 +779,7 @@ export default function App() {
                     services={services}
                     onDateClick={(d) => {
                       setSelectedDate(d);
+                      setDayDetailsFilterApt(activeApartmentId === "all" ? null : activeApartmentId);
                       setDayDetailsOpen(true);
                     }}
                     compact={true}
@@ -1072,6 +1117,7 @@ export default function App() {
         services={services}
         expenses={expenses}
         onSaveExpense={handleSaveExpense}
+        onDeleteExpense={handleDeleteExpense}
       />
       <ModalAuth
         isOpen={isAuthModalOpen}
