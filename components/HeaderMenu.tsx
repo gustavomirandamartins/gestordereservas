@@ -18,6 +18,7 @@ interface HeaderMenuProps {
   handleViewReservation: (
     date: Date | string,
     highlight?: "current" | "upcoming",
+    apartmentId?: ApartmentId,
   ) => void;
   onAddService: (type: ServiceType, apt?: ApartmentId) => void;
   onAddReservation: (apt: ApartmentId) => void;
@@ -101,6 +102,7 @@ export default function HeaderMenu({
                     handleViewReservation(
                       status.costa.upcoming.checkIn,
                       "upcoming",
+                      ApartmentId.COSTA
                     );
                 }}
                 className={`flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors ${!status.costa.upcoming ? "opacity-50 cursor-not-allowed" : ""}`}
@@ -116,6 +118,7 @@ export default function HeaderMenu({
                     handleViewReservation(
                       status.forte.upcoming.checkIn,
                       "upcoming",
+                      ApartmentId.FORTE
                     );
                 }}
                 className={`flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors ${!status.forte.upcoming ? "opacity-50 cursor-not-allowed" : ""}`}
@@ -180,6 +183,7 @@ export default function HeaderMenu({
                     handleViewReservation(
                       currentStatus.upcoming.checkIn,
                       "upcoming",
+                      isCosta ? ApartmentId.COSTA : ApartmentId.FORTE
                     );
                 }}
                 className={`flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors ${!currentStatus.upcoming ? "opacity-50 cursor-not-allowed" : ""}`}
@@ -195,6 +199,7 @@ export default function HeaderMenu({
                     handleViewReservation(
                       currentStatus.current.checkIn,
                       "current",
+                      isCosta ? ApartmentId.COSTA : ApartmentId.FORTE
                     );
                 }}
                 className={`flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors ${!currentStatus.current ? "opacity-50 cursor-not-allowed" : ""}`}

@@ -57,6 +57,17 @@ export interface Service {
   completed: boolean;
 }
 
+export interface Expense {
+  id: string;
+  apartmentId: ApartmentId;
+  description: string;
+  value?: number;
+  date?: Date; // Data do pagamento
+  type: 'fixed' | 'manual' | 'service';
+  serviceId?: string; // Para referenciar o serviço associado, se houver
+  status: 'pending' | 'paid';
+}
+
 export const APARTMENTS = {
   [ApartmentId.COSTA]: {
     name: 'Costa España',

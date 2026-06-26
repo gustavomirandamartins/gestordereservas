@@ -10,7 +10,7 @@ import {
   Timestamp,
   enableIndexedDbPersistence
 } from "firebase/firestore";
-import { Reservation, Service } from '../types';
+import { Reservation, Service, Expense } from '../types';
 import { INITIAL_RESERVATIONS, INITIAL_SERVICES } from '../constants';
 
 // --- CONFIGURAÇÃO FIREBASE ---
@@ -43,10 +43,12 @@ try {
 
 const RESERVATIONS_COL = 'reservations';
 const SERVICES_COL = 'services';
+const EXPENSES_COL = 'expenses';
 
 // Chaves para o LocalStorage (Fallback para erros de permissão/offline)
 const LOCAL_RES_KEY = 'bahia_gestor_reservations';
 const LOCAL_SERV_KEY = 'bahia_gestor_services';
+const LOCAL_EXP_KEY = 'bahia_gestor_expenses';
 
 export const storage = {
   getReservations: async (): Promise<Reservation[]> => {
@@ -184,6 +186,63 @@ export const storage = {
     }
     try {
       await deleteDoc(doc(db, SERVICES_COL, id));
+    } catch (e: any) {
+      if (e.code === 'permission-denied') throw e;
+    }
+  },
+
+  getExpenses: async (): Promise<Expense[]> => {
+    try {
+      const q = query(collection(db, EXPENSES_COL));
+      const querySnapshot = await getDocs(q);
+      
+      const data = querySnapshot.docs.map(doc => {
+        const d = doc.data();
+        return {
+          ...d,
+          id: doc.id,
+          date: d.date ? (d.date.toDate ? d.date.toDate() : new Date(d.date)) : undefined
+        } as Expense;
+      });
+      localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(data));
+      return data;
+    } catch (e: any) {
+      const local = localStorage.getItem(LOCAL_EXP_KEY);
+      if (local) {
+        const parsed = JSON.parse(local);
+        return parsed.map((e: any) => ({ ...e, date: e.date ? new Date(e.date) : undefined }));
+      }
+      if (e.code === 'permission-denied') throw e;
+      return [];
+    }
+  },
+
+  saveExpense: async (exp: Expense) => {
+    const local = localStorage.getItem(LOCAL_EXP_KEY);
+    const list = local ? JSON.parse(local) : [];
+    const index = list.findIndex((e: any) => e.id === exp.id);
+    if (index >= 0) list[index] = exp; else list.push(exp);
+    localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(list));
+
+    try {
+      const docRef = doc(db, EXPENSES_COL, exp.id);
+      await setDoc(docRef, {
+        ...exp,
+        date: exp.date ? Timestamp.fromDate(new Date(exp.date)) : null
+      });
+    } catch (e: any) {
+      if (e.code === 'permission-denied') throw e;
+    }
+  },
+
+  deleteExpense: async (id: string) => {
+    const local = localStorage.getItem(LOCAL_EXP_KEY);
+    if (local) {
+      const list = JSON.parse(local).filter((e: any) => e.id !== id);
+      localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(list));
+    }
+    try {
+      await deleteDoc(doc(db, EXPENSES_COL, id));
     } catch (e: any) {
       if (e.code === 'permission-denied') throw e;
     }

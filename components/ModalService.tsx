@@ -190,13 +190,27 @@ const ModalService: React.FC<ModalServiceProps> = ({
               </label>
               <div className="relative">
                 <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
-                <input
-                  type="time"
+                <select
                   required={!isTimeOptional}
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className="glass-input w-full rounded-2xl py-3.5 pl-10 pr-4 text-sm font-bold text-white placeholder:text-slate-500 [color-scheme:dark]"
-                />
+                  className="glass-input w-full rounded-2xl py-3.5 pl-10 pr-4 text-sm font-bold text-white placeholder:text-slate-500 [color-scheme:dark] appearance-none"
+                >
+                  {isTimeOptional && (
+                    <option value="" className="text-slate-900">
+                      Não definido
+                    </option>
+                  )}
+                  {Array.from({ length: 24 }).map((_, i) => (
+                    <option
+                      key={i}
+                      value={`${i.toString().padStart(2, "0")}:00`}
+                      className="text-slate-900"
+                    >
+                      {i.toString().padStart(2, "0")}:00
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>

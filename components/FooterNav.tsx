@@ -18,6 +18,7 @@ interface FooterNavProps {
   handleViewReservation: (
     date: Date | string,
     highlight?: "current" | "upcoming",
+    apartmentId?: ApartmentId,
   ) => void;
   onAddService: (type: ServiceType, apt?: ApartmentId) => void;
   onAddReservation: (apt: ApartmentId) => void;
@@ -73,7 +74,7 @@ export default function FooterNav({
         <button
           onClick={() =>
             status.costa.upcoming &&
-            handleViewReservation(status.costa.upcoming.checkIn, "upcoming")
+            handleViewReservation(status.costa.upcoming.checkIn, "upcoming", ApartmentId.COSTA)
           }
           className={`${btnClasses} ${!status.costa.upcoming ? "opacity-30 cursor-not-allowed" : ""}`}
         >
@@ -82,7 +83,7 @@ export default function FooterNav({
         <button
           onClick={() =>
             status.forte.upcoming &&
-            handleViewReservation(status.forte.upcoming.checkIn, "upcoming")
+            handleViewReservation(status.forte.upcoming.checkIn, "upcoming", ApartmentId.FORTE)
           }
           className={`${btnClasses} ${!status.forte.upcoming ? "opacity-30 cursor-not-allowed" : ""}`}
         >
@@ -135,7 +136,7 @@ export default function FooterNav({
       <button
         onClick={() =>
           currentStatus.upcoming &&
-          handleViewReservation(currentStatus.upcoming.checkIn, "upcoming")
+          handleViewReservation(currentStatus.upcoming.checkIn, "upcoming", isCosta ? ApartmentId.COSTA : ApartmentId.FORTE)
         }
         className={`${btnClasses} ${!currentStatus.upcoming ? "opacity-30 cursor-not-allowed" : ""}`}
       >
@@ -144,7 +145,7 @@ export default function FooterNav({
       <button
         onClick={() =>
           currentStatus.current &&
-          handleViewReservation(currentStatus.current.checkIn, "current")
+          handleViewReservation(currentStatus.current.checkIn, "current", isCosta ? ApartmentId.COSTA : ApartmentId.FORTE)
         }
         className={`${currentStatus.current ? activeBtnClasses : btnClasses} ${!currentStatus.current ? "opacity-30 cursor-not-allowed" : ""}`}
       >

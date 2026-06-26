@@ -217,13 +217,22 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
                 </label>
                 <div className="relative">
                   <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400" />
-                  <input
-                    type="time"
+                  <select
                     required
                     value={checkInTime}
                     onChange={(e) => setCheckInTime(e.target.value)}
-                    className="glass-input w-full rounded-2xl py-3 pl-8 pr-2 text-sm font-bold text-white [color-scheme:dark]"
-                  />
+                    className="glass-input w-full rounded-2xl py-3 pl-8 pr-2 text-sm font-bold text-white [color-scheme:dark] appearance-none"
+                  >
+                    {Array.from({ length: 24 }).map((_, i) => (
+                      <option
+                        key={i}
+                        value={`${i.toString().padStart(2, "0")}:00`}
+                        className="text-slate-900"
+                      >
+                        {i.toString().padStart(2, "0")}:00
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>
@@ -247,13 +256,22 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
                 </label>
                 <div className="relative">
                   <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-400" />
-                  <input
-                    type="time"
+                  <select
                     required
                     value={checkOutTime}
                     onChange={(e) => setCheckOutTime(e.target.value)}
-                    className="glass-input w-full rounded-2xl py-3 pl-8 pr-2 text-sm font-bold text-white [color-scheme:dark]"
-                  />
+                    className="glass-input w-full rounded-2xl py-3 pl-8 pr-2 text-sm font-bold text-white [color-scheme:dark] appearance-none"
+                  >
+                    {Array.from({ length: 24 }).map((_, i) => (
+                      <option
+                        key={i}
+                        value={`${i.toString().padStart(2, "0")}:00`}
+                        className="text-slate-900"
+                      >
+                        {i.toString().padStart(2, "0")}:00
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>

@@ -6,6 +6,7 @@ import {
   Reservation,
   Service,
   ReservationChecklist,
+  Expense,
 } from "./types";
 import { BG_HOME, INITIAL_RESERVATIONS, INITIAL_SERVICES } from "./constants";
 import { storage } from "./services/storage";
@@ -17,6 +18,8 @@ import ModalService from "./components/ModalService";
 import ModalReservation from "./components/ModalReservation";
 import ModalAuth from "./components/ModalAuth";
 import ModalDayDetails from "./components/ModalDayDetails";
+import ModalReport from "./components/ModalReport";
+import ModalExpenses from "./components/ModalExpenses";
 import FooterNav from "./components/FooterNav";
 import HeaderMenu from "./components/HeaderMenu";
 import {
@@ -38,24 +41,28 @@ import {
   CheckCircle2,
   Circle,
   Sparkles,
+  DollarSign,
 } from "lucide-react";
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>(AppView.HOME);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [firebaseError, setFirebaseError] = useState<string | null>(null);
 
   const loadData = async () => {
     setIsLoaded(false);
     try {
-      const [resData, servData] = await Promise.all([
+      const [resData, servData, expData] = await Promise.all([
         storage.getReservations(),
         storage.getServices(),
+        storage.getExpenses(),
       ]);
       setReservations(resData);
       setServices(servData);
+      setExpenses(expData);
       setFirebaseError(null);
     } catch (e: any) {
       console.warn("Modo Híbrido: Falha na conexão Firestore.");
@@ -71,10 +78,59 @@ export default function App() {
     loadData();
   }, []);
 
+  useEffect(() => {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchEndX = 0;
+    let touchEndY = 0;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      touchEndX = e.changedTouches[0].screenX;
+      touchEndY = e.changedTouches[0].screenY;
+      handleSwipe();
+    };
+
+    const handleSwipe = () => {
+      // Check if it's a right swipe starting from the left edge (e.g., within first 50px)
+      // and swipe distance is at least 100px. Also ensure it's mostly horizontal.
+      if (touchStartX < 50 && touchEndX - touchStartX > 100) {
+        if (Math.abs(touchEndY - touchStartY) < 50) {
+          if (currentView !== AppView.HOME) {
+            setCurrentView(AppView.HOME);
+          }
+        }
+      }
+    };
+
+    document.addEventListener("touchstart", handleTouchStart, {
+      passive: true,
+    });
+    document.addEventListener("touchend", handleTouchEnd, { passive: true });
+
+    return () => {
+      document.removeEventListener("touchstart", handleTouchStart);
+      document.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [currentView]);
+
   const [isServiceModalOpen, setServiceModalOpen] = useState(false);
   const [isReservationModalOpen, setReservationModalOpen] = useState(false);
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
+  const [isReportOpen, setReportOpen] = useState(false);
+  const [reportAptId, setReportAptId] = useState<ApartmentId | null>(null);
+  const [isExpensesOpen, setExpensesOpen] = useState(false);
+  const [expensesAptId, setExpensesAptId] = useState<ApartmentId | null>(null);
+  const [adminSelectedApt, setAdminSelectedApt] = useState<ApartmentId>(
+    ApartmentId.COSTA,
+  );
   const [isDayDetailsOpen, setDayDetailsOpen] = useState(false);
+  const [dayDetailsFilterApt, setDayDetailsFilterApt] =
+    useState<ApartmentId | null>(null);
   const [dayDetailsHighlight, setDayDetailsHighlight] = useState<
     "current" | "upcoming" | null
   >(null);
@@ -190,6 +246,23 @@ export default function App() {
       setServiceModalOpen(false);
     } catch (e) {
       console.error("Erro ao excluir serviço:", e);
+    }
+  };
+
+  const handleSaveExpense = async (expense: Expense) => {
+    try {
+      await storage.saveExpense(expense);
+      setExpenses((prev) => {
+        const index = prev.findIndex((e) => e.id === expense.id);
+        if (index >= 0) {
+          const newArray = [...prev];
+          newArray[index] = expense;
+          return newArray;
+        }
+        return [...prev, expense];
+      });
+    } catch (e) {
+      console.error("Erro ao salvar despesa:", e);
     }
   };
 
@@ -463,20 +536,20 @@ export default function App() {
       <div className="fixed inset-0 z-0">
         <div className="absolute inset-0 bg-transparent backdrop-blur-[1px]"></div>
         <div
-          className={`absolute inset-0 transition-colors duration-700 pointer-events-none mix-blend-color ${
+          className={`absolute inset-0 transition-colors duration-700 pointer-events-none ${
             currentView === AppView.COSTA_ESPANA
-              ? "bg-red-500/20"
+              ? "bg-red-900/20"
               : currentView === AppView.PRAIA_DO_FORTE
-                ? "bg-green-500/20"
+                ? "bg-green-900/20"
                 : "bg-transparent"
           }`}
         ></div>
         <div
           className={`absolute inset-0 transition-opacity duration-700 pointer-events-none ${
             currentView === AppView.COSTA_ESPANA
-              ? "bg-gradient-to-br from-red-900/10 via-transparent to-slate-900/50 opacity-100"
+              ? "bg-gradient-to-br from-red-600/20 via-red-900/10 to-slate-900/80 opacity-100"
               : currentView === AppView.PRAIA_DO_FORTE
-                ? "bg-gradient-to-br from-green-900/10 via-transparent to-slate-900/50 opacity-100"
+                ? "bg-gradient-to-br from-green-600/20 via-green-900/10 to-slate-900/80 opacity-100"
                 : "opacity-0"
           }`}
         ></div>
@@ -589,10 +662,11 @@ export default function App() {
                     currentView={currentView}
                     setCurrentView={setCurrentView}
                     status={{ costa: costaStatus, forte: forteStatus }}
-                    handleViewReservation={(date, highlight) => {
+                    handleViewReservation={(date, highlight, aptId) => {
                       setSelectedDate(
                         typeof date === "string" ? new Date(date) : date,
                       );
+                      setDayDetailsFilterApt(aptId || null);
                       setDayDetailsHighlight(highlight || null);
                       setDayDetailsOpen(true);
                     }}
@@ -696,43 +770,110 @@ export default function App() {
               </>
             ) : (
               <>
-                <section className="space-y-4">
-                  <div className="flex items-center justify-between px-1 text-white">
-                    <h2 className="text-xl font-black tracking-tight border-b-2 border-red-500 pb-1">
-                      Costa España
-                    </h2>
-                    <button
-                      onClick={() => setCalendarExpanded(true)}
-                      className="text-xs bg-white/20 px-3 py-1 rounded-full flex items-center gap-1"
-                    >
-                      <Maximize2 className="w-3 h-3" /> Expandir Agenda
-                    </button>
-                  </div>
-                  {renderStatusCards(ApartmentId.COSTA)}
-                  <WeeklyCalendar
-                    apartmentId={ApartmentId.COSTA}
-                    reservations={reservations}
-                    services={services}
-                    onEditReservation={handleEditReservation}
-                    onEditService={handleEditService}
-                  />
-                </section>
+                <div className="flex bg-white/10 p-1 rounded-xl mb-4">
+                  <button
+                    onClick={() => setAdminSelectedApt(ApartmentId.COSTA)}
+                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${adminSelectedApt === ApartmentId.COSTA ? "bg-white text-slate-900" : "text-slate-300 hover:bg-white/5"}`}
+                  >
+                    Costa España
+                  </button>
+                  <button
+                    onClick={() => setAdminSelectedApt(ApartmentId.FORTE)}
+                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${adminSelectedApt === ApartmentId.FORTE ? "bg-white text-slate-900" : "text-slate-300 hover:bg-white/5"}`}
+                  >
+                    Praia do Forte
+                  </button>
+                </div>
 
-                <section className="space-y-4 pt-4 border-t border-white/10">
-                  <div className="flex items-center justify-between px-1 text-white">
-                    <h2 className="text-xl font-black tracking-tight border-b-2 border-green-500 pb-1">
-                      Praia do Forte
-                    </h2>
-                  </div>
-                  {renderStatusCards(ApartmentId.FORTE)}
-                  <WeeklyCalendar
-                    apartmentId={ApartmentId.FORTE}
-                    reservations={reservations}
-                    services={services}
-                    onEditReservation={handleEditReservation}
-                    onEditService={handleEditService}
-                  />
-                </section>
+                {adminSelectedApt === ApartmentId.COSTA ? (
+                  <section className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                    <div className="flex items-center justify-between px-1 text-white">
+                      <h2 className="text-xl font-black tracking-tight border-b-2 border-red-500 pb-1">
+                        Costa España
+                      </h2>
+                      <button
+                        onClick={() => setCalendarExpanded(true)}
+                        className="text-xs bg-white/20 px-3 py-1 rounded-full flex items-center gap-1 hover:bg-white/30 transition-colors"
+                      >
+                        <Maximize2 className="w-3 h-3" /> Expandir Agenda
+                      </button>
+                    </div>
+                    <div className="px-1 flex flex-col md:flex-row gap-2">
+                      <button
+                        onClick={() => {
+                          setReportAptId(ApartmentId.COSTA);
+                          setReportOpen(true);
+                        }}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <Activity className="w-4 h-4 text-red-400" />
+                        Gerar Relatório Mensal
+                      </button>
+                      <button
+                        onClick={() => {
+                          setExpensesAptId(ApartmentId.COSTA);
+                          setExpensesOpen(true);
+                        }}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <DollarSign className="w-4 h-4 text-green-400" />
+                        Despesas
+                      </button>
+                    </div>
+                    {renderStatusCards(ApartmentId.COSTA)}
+                    <WeeklyCalendar
+                      apartmentId={ApartmentId.COSTA}
+                      reservations={reservations}
+                      services={services}
+                      onEditReservation={handleEditReservation}
+                      onEditService={handleEditService}
+                    />
+                  </section>
+                ) : (
+                  <section className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                    <div className="flex items-center justify-between px-1 text-white">
+                      <h2 className="text-xl font-black tracking-tight border-b-2 border-green-500 pb-1">
+                        Praia do Forte
+                      </h2>
+                      <button
+                        onClick={() => setCalendarExpanded(true)}
+                        className="text-xs bg-white/20 px-3 py-1 rounded-full flex items-center gap-1 hover:bg-white/30 transition-colors"
+                      >
+                        <Maximize2 className="w-3 h-3" /> Expandir Agenda
+                      </button>
+                    </div>
+                    <div className="px-1 flex flex-col md:flex-row gap-2">
+                      <button
+                        onClick={() => {
+                          setReportAptId(ApartmentId.FORTE);
+                          setReportOpen(true);
+                        }}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <Activity className="w-4 h-4 text-green-400" />
+                        Gerar Relatório Mensal
+                      </button>
+                      <button
+                        onClick={() => {
+                          setExpensesAptId(ApartmentId.FORTE);
+                          setExpensesOpen(true);
+                        }}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <DollarSign className="w-4 h-4 text-green-400" />
+                        Despesas
+                      </button>
+                    </div>
+                    {renderStatusCards(ApartmentId.FORTE)}
+                    <WeeklyCalendar
+                      apartmentId={ApartmentId.FORTE}
+                      reservations={reservations}
+                      services={services}
+                      onEditReservation={handleEditReservation}
+                      onEditService={handleEditService}
+                    />
+                  </section>
+                )}
               </>
             )}
           </main>
@@ -741,8 +882,9 @@ export default function App() {
             currentView={currentView}
             setCurrentView={setCurrentView}
             status={{ costa: costaStatus, forte: forteStatus }}
-            handleViewReservation={(d, highlight) => {
+            handleViewReservation={(d, highlight, aptId) => {
               setSelectedDate(new Date(d));
+              setDayDetailsFilterApt(aptId || null);
               setDayDetailsHighlight(highlight || null);
               setDayDetailsOpen(true);
             }}
@@ -883,7 +1025,10 @@ export default function App() {
       />
       <ModalDayDetails
         isOpen={isDayDetailsOpen}
-        onClose={() => setDayDetailsOpen(false)}
+        onClose={() => {
+          setDayDetailsOpen(false);
+          setTimeout(() => setDayDetailsFilterApt(null), 300);
+        }}
         date={selectedDate}
         highlight={dayDetailsHighlight}
         reservations={reservations}
@@ -896,7 +1041,7 @@ export default function App() {
           setDayDetailsOpen(false);
           handleEditService(serv);
         }}
-        filterApartmentId={activeApartmentId}
+        filterApartmentId={dayDetailsFilterApt || activeApartmentId}
         isManager={currentView === AppView.MANAGER}
         onAddService={(type, apt, date) => {
           setDefaultServiceType(type);
@@ -912,6 +1057,21 @@ export default function App() {
           setEditingReservation(null);
           setReservationModalOpen(true);
         }}
+      />
+      <ModalReport
+        isOpen={isReportOpen}
+        onClose={() => setReportOpen(false)}
+        apartmentId={reportAptId}
+        reservations={reservations}
+        expenses={expenses}
+      />
+      <ModalExpenses
+        isOpen={isExpensesOpen}
+        onClose={() => setExpensesOpen(false)}
+        apartmentId={expensesAptId}
+        services={services}
+        expenses={expenses}
+        onSaveExpense={handleSaveExpense}
       />
       <ModalAuth
         isOpen={isAuthModalOpen}
