@@ -32,6 +32,18 @@ const ModalReport: React.FC<ModalReportProps> = ({
   const report = useMemo(() => {
     if (!apartmentId) return null;
 
+    const parseLocalDate = (dateVal: any): Date => {
+      if (dateVal instanceof Date) return dateVal;
+      if (typeof dateVal === "string") {
+        const cleanStr = dateVal.split("T")[0];
+        const parts = cleanStr.split("-");
+        if (parts.length === 3) {
+          return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        }
+      }
+      return new Date(dateVal);
+    };
+
     const aptReservations = reservations.filter(
       (r) => r.apartmentId === apartmentId,
     );
@@ -71,8 +83,8 @@ const ModalReport: React.FC<ModalReportProps> = ({
 
       // Check if this day is within any reservation
       const res = aptReservations.find((r) => {
-        const checkInDate = new Date(r.checkIn);
-        const checkOutDate = new Date(r.checkOut);
+        const checkInDate = parseLocalDate(r.checkIn);
+        const checkOutDate = parseLocalDate(r.checkOut);
 
         const checkInStr = toLocalYYYYMMDD(checkInDate);
         const checkOutStr = toLocalYYYYMMDD(checkOutDate);
@@ -87,45 +99,26 @@ const ModalReport: React.FC<ModalReportProps> = ({
       }
     }
 
-    // Now calculate revenue. A reservation might cross months.
-    // If it crosses months, we prorate the price based on days in this month?
-    // Or do we just sum the price if the checkIn is in this month?
-    // Let's prorate: total price / total nights * nights in this month.
+    // Now calculate revenue based entirely on check-in date
     aptReservations.forEach((r) => {
-      const checkIn =
-        typeof r.checkIn === "string"
-          ? new Date(r.checkIn)
-          : new Date(r.checkIn);
-      const checkOut =
-        typeof r.checkOut === "string"
-          ? new Date(r.checkOut)
-          : new Date(r.checkOut);
+      const checkIn = parseLocalDate(r.checkIn);
+      const checkOut = parseLocalDate(r.checkOut);
 
-      checkIn.setHours(0, 0, 0, 0);
-      checkOut.setHours(0, 0, 0, 0);
+      const checkInYear = checkIn.getFullYear();
+      const checkInMonth = checkIn.getMonth();
 
-      const totalNights = Math.max(
-        1,
-        Math.round(
-          (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24),
-        ),
-      );
-      const pricePerNight = r.price ? r.price / totalNights : 0;
+      if (checkInYear === selectedYear && checkInMonth === selectedMonth) {
+        totalRevenue += r.price || 0;
 
-      let nightsInThisMonth = 0;
-      for (let i = 0; i < totalNights; i++) {
-        const nightDate = new Date(checkIn);
-        nightDate.setDate(checkIn.getDate() + i);
-        if (
-          nightDate.getMonth() === selectedMonth &&
-          nightDate.getFullYear() === selectedYear
-        ) {
-          nightsInThisMonth++;
-        }
+        // Calculate nights for this reservation
+        const totalNights = Math.max(
+          1,
+          Math.round(
+            (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24),
+          ),
+        );
+        totalDailyRatesInMonth += totalNights;
       }
-
-      totalRevenue += pricePerNight * nightsInThisMonth;
-      totalDailyRatesInMonth += nightsInThisMonth;
     });
 
     const occupancyRate = (daysWithGuest / totalDaysInMonth) * 100;
@@ -166,39 +159,14 @@ const ModalReport: React.FC<ModalReportProps> = ({
       });
 
       aptReservations.forEach((r) => {
-        const checkIn =
-          typeof r.checkIn === "string"
-            ? new Date(r.checkIn)
-            : new Date(r.checkIn);
-        const checkOut =
-          typeof r.checkOut === "string"
-            ? new Date(r.checkOut)
-            : new Date(r.checkOut);
-        checkIn.setHours(0, 0, 0, 0);
-        checkOut.setHours(0, 0, 0, 0);
+        const checkIn = parseLocalDate(r.checkIn);
+        const checkInYear = checkIn.getFullYear();
+        const checkInMonth = checkIn.getMonth();
 
-        const totalNights = Math.max(
-          1,
-          Math.round(
-            (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24),
-          ),
-        );
-        const pricePerNight = r.price ? r.price / totalNights : 0;
-
-        let nightsInThisYear = 0;
-        for (let i = 0; i < totalNights; i++) {
-          const nightDate = new Date(checkIn);
-          nightDate.setDate(checkIn.getDate() + i);
-          // Soma apenas as noites que ocorrem até o mês selecionado
-          if (
-            nightDate.getFullYear() === selectedYear &&
-            nightDate.getMonth() <= selectedMonth
-          ) {
-            nightsInThisYear++;
-          }
+        // Include the entire price if the check-in is in the selected year and <= selected month
+        if (checkInYear === selectedYear && checkInMonth <= selectedMonth) {
+          totalRevenueAno += r.price || 0;
         }
-
-        totalRevenueAno += pricePerNight * nightsInThisYear;
       });
 
       const fee15Ano = totalRevenueAno * 0.15;
@@ -299,7 +267,7 @@ const ModalReport: React.FC<ModalReportProps> = ({
               <div className="flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-green-400" />
                 <p className="text-[10px] text-slate-300 uppercase tracking-wider font-bold">
-                  Arrecadação
+                  Faturamento
                 </p>
               </div>
               <p className="text-white font-black text-sm">
@@ -323,7 +291,7 @@ const ModalReport: React.FC<ModalReportProps> = ({
               <div className="flex items-center gap-2">
                 <Percent className="w-4 h-4 text-red-400" />
                 <p className="text-[10px] text-red-300 uppercase tracking-wider font-bold">
-                  Taxa Adm.
+                  Comissão
                 </p>
               </div>
               <p className="text-red-400 font-black text-sm">

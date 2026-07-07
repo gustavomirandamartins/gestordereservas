@@ -109,8 +109,8 @@ const ModalExpenses: React.FC<ModalExpensesProps> = ({
 
     const parsedValue = Number(payValue.replace(/\D/g, "")) / 100;
 
-    if (parsedValue <= 0) {
-      return; // Prevenir salvar com valor zerado
+    if (parsedValue < 0) {
+      return; // Prevenir salvar com valor negativo
     }
 
     const newExpense: Expense = {

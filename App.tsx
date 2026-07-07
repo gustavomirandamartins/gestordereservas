@@ -322,6 +322,10 @@ export default function App() {
     else setReservations((prev) => [...prev, newRes]);
     setEditingReservation(null);
     setReservationModalOpen(false);
+    
+    if (currentView === AppView.MANAGER) {
+      setAdminSelectedApt(resData.apartmentId);
+    }
   };
 
   const handleDeleteReservation = async (id: string) => {
@@ -579,18 +583,26 @@ export default function App() {
         <div className="absolute inset-0 bg-transparent backdrop-blur-[1px]"></div>
         <div
           className={`absolute inset-0 transition-colors duration-700 pointer-events-none ${
-            currentView === AppView.COSTA_ESPANA
+            currentView === AppView.COSTA_ESPANA ||
+            (currentView === AppView.MANAGER &&
+              adminSelectedApt === ApartmentId.COSTA)
               ? "bg-red-900/20"
-              : currentView === AppView.PRAIA_DO_FORTE
+              : currentView === AppView.PRAIA_DO_FORTE ||
+                  (currentView === AppView.MANAGER &&
+                    adminSelectedApt === ApartmentId.FORTE)
                 ? "bg-green-900/20"
                 : "bg-transparent"
           }`}
         ></div>
         <div
           className={`absolute inset-0 transition-opacity duration-700 pointer-events-none ${
-            currentView === AppView.COSTA_ESPANA
+            currentView === AppView.COSTA_ESPANA ||
+            (currentView === AppView.MANAGER &&
+              adminSelectedApt === ApartmentId.COSTA)
               ? "bg-gradient-to-br from-red-600/20 via-red-900/10 to-slate-900/80 opacity-100"
-              : currentView === AppView.PRAIA_DO_FORTE
+              : currentView === AppView.PRAIA_DO_FORTE ||
+                  (currentView === AppView.MANAGER &&
+                    adminSelectedApt === ApartmentId.FORTE)
                 ? "bg-gradient-to-br from-green-600/20 via-green-900/10 to-slate-900/80 opacity-100"
                 : "opacity-0"
           }`}
@@ -779,7 +791,9 @@ export default function App() {
                     services={services}
                     onDateClick={(d) => {
                       setSelectedDate(d);
-                      setDayDetailsFilterApt(activeApartmentId === "all" ? null : activeApartmentId);
+                      setDayDetailsFilterApt(
+                        activeApartmentId === "all" ? null : activeApartmentId,
+                      );
                       setDayDetailsOpen(true);
                     }}
                     compact={true}
@@ -815,16 +829,16 @@ export default function App() {
               </>
             ) : (
               <>
-                <div className="flex bg-white/10 p-1 rounded-xl mb-4">
+                <div className="flex bg-white/10 p-1 rounded-xl mb-4 shadow-inner border border-white/5">
                   <button
                     onClick={() => setAdminSelectedApt(ApartmentId.COSTA)}
-                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${adminSelectedApt === ApartmentId.COSTA ? "bg-white text-slate-900" : "text-slate-300 hover:bg-white/5"}`}
+                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${adminSelectedApt === ApartmentId.COSTA ? "bg-red-500 text-white shadow-md" : "text-slate-300 hover:bg-white/5"}`}
                   >
                     Costa España
                   </button>
                   <button
                     onClick={() => setAdminSelectedApt(ApartmentId.FORTE)}
-                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${adminSelectedApt === ApartmentId.FORTE ? "bg-white text-slate-900" : "text-slate-300 hover:bg-white/5"}`}
+                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${adminSelectedApt === ApartmentId.FORTE ? "bg-green-500 text-white shadow-md" : "text-slate-300 hover:bg-white/5"}`}
                   >
                     Praia do Forte
                   </button>
