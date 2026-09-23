@@ -7,6 +7,7 @@ import {
   Service,
   ReservationChecklist,
   Expense,
+  Platform,
 } from "./types";
 import { BG_HOME, INITIAL_RESERVATIONS, INITIAL_SERVICES } from "./constants";
 import { storage } from "./services/storage";
@@ -352,9 +353,21 @@ export default function App() {
   };
 
   const renderChecklist = (res: Reservation) => {
+    const isContract =
+      res.platform === Platform.DIRECT ||
+      res.platform === ("Contrato" as any) ||
+      (typeof res.platform === "string" &&
+        res.platform.toLowerCase() === "contrato");
+
     const items: { key: keyof ReservationChecklist; label: string }[] = [
       { key: "cleaning", label: "Faxina realizada" },
       { key: "pool", label: "Piscina limpa" },
+      ...(isContract
+        ? [
+            { key: "depositPayment" as const, label: "Pagamento Entrada" },
+            { key: "finalPayment" as const, label: "Pagamento Quitação" },
+          ]
+        : []),
       { key: "checkInSent", label: "Orientações check-in enviadas" },
       { key: "namesRegistered", label: "Nomes cadastrados" },
       { key: "checkOutSent", label: "Orientações check-out enviadas" },

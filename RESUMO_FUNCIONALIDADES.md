@@ -23,6 +23,7 @@
 Cada reserva possui um checklist interativo para acompanhamento de tarefas operacionais diárias:
 * Faxina realizada.
 * Piscina limpa (Aplicável apenas quando relevante, ex: Praia do Forte).
+* Pagamento Entrada e Pagamento Quitação (Exclusivos para reservas na modalidade Contrato).
 * Orientações de check-in enviadas.
 * Nomes cadastrados na portaria.
 * Orientações de check-out enviadas.

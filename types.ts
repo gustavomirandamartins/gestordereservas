@@ -31,6 +31,8 @@ export interface ReservationChecklist {
   checkInSent?: boolean;
   namesRegistered?: boolean;
   checkOutSent?: boolean;
+  depositPayment?: boolean;
+  finalPayment?: boolean;
 }
 
 export interface Reservation {

@@ -8,7 +8,7 @@ import {
   Wrench,
   CalendarCheck,
   Building,
-  Building2,
+  House,
 } from "lucide-react";
 
 interface HeaderMenuProps {
@@ -91,7 +91,7 @@ export default function HeaderMenu({
                 }}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors"
               >
-                <Building2 className="w-4 h-4 text-green-400" /> + Reserva Praia
+                <House className="w-4 h-4 text-green-400" /> + Reserva Praia
                 do Forte
               </button>
               <button

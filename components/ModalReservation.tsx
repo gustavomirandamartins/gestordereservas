@@ -60,7 +60,14 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
       setCheckOut(getLocalDateString(new Date(initialData.checkOut)));
       setCheckOutTime(initialData.checkOutTime || "11:00");
       setGuests(initialData.guests);
-      setPrice(initialData.price?.toString() || "");
+      setPrice(
+        initialData.price
+          ? initialData.price.toLocaleString("pt-BR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })
+          : "",
+      );
     } else if (isOpen && !initialData) {
       setApartmentId(defaultApartment || ApartmentId.COSTA);
       setPlatform(Platform.AIRBNB);
@@ -90,10 +97,45 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
     return getCostaEspanaLinen(guests, nights);
   }, [apartmentId, checkIn, checkOut, guests]);
 
+  const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    const numericValue = val.replace(/\D/g, "");
+    if (!numericValue) {
+      setPrice("");
+      return;
+    }
+    const num = parseFloat(numericValue) / 100;
+    setPrice(
+      num.toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    );
+  };
+
+  const handleCheckInChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newCheckIn = e.target.value;
+    setCheckIn(newCheckIn);
+
+    if (newCheckIn) {
+      const checkInDate = new Date(newCheckIn + "T00:00:00");
+
+      if (!checkOut || new Date(checkOut + "T00:00:00") <= checkInDate) {
+        const nextDay = new Date(checkInDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        setCheckOut(getLocalDateString(nextDay));
+      }
+    }
+  };
+
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const priceNumber = price
+      ? parseFloat(price.replace(/\./g, "").replace(",", "."))
+      : 0;
+
     onSave({
       apartmentId,
       platform,
@@ -103,7 +145,7 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
       checkOut: new Date(checkOut + "T00:00:00"),
       checkOutTime,
       guests,
-      price: Number(price),
+      price: priceNumber,
     });
     onClose();
   };
@@ -207,7 +249,7 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
                   type="date"
                   required
                   value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
+                  onChange={handleCheckInChange}
                   className="glass-input w-full rounded-2xl py-3 px-3 text-sm font-bold text-white [color-scheme:dark]"
                 />
               </div>
@@ -246,6 +288,7 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
                   type="date"
                   required
                   value={checkOut}
+                  min={checkIn}
                   onChange={(e) => setCheckOut(e.target.value)}
                   className="glass-input w-full rounded-2xl py-3 px-3 text-sm font-bold text-white [color-scheme:dark]"
                 />
@@ -301,10 +344,10 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
               <div className="relative">
                 <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />
                 <input
-                  type="number"
-                  placeholder="0.00"
+                  type="text"
+                  placeholder="0,00"
                   value={price}
-                  onChange={(e) => setPrice(e.target.value)}
+                  onChange={handlePriceChange}
                   className="glass-input w-full rounded-2xl py-3 pl-10 pr-2 text-sm font-bold text-white placeholder:text-slate-500"
                 />
               </div>

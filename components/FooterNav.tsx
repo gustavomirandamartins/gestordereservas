@@ -7,7 +7,7 @@ import {
   Wrench,
   CalendarCheck,
   Building,
-  Building2,
+  House,
   PlusCircle,
 } from "lucide-react";
 
@@ -67,7 +67,7 @@ export default function FooterNav({
           className={btnClasses}
         >
           <div className="relative">
-            <Building2 className="w-6 h-6 text-green-400" />
+            <House className="w-6 h-6 text-green-400" />
             <PlusCircle className="w-3 h-3 absolute -bottom-1 -right-1 text-white bg-slate-900 rounded-full" />
           </div>
         </button>
