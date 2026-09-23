@@ -21,6 +21,7 @@ import ModalAuth from "./components/ModalAuth";
 import ModalDayDetails from "./components/ModalDayDetails";
 import ModalReport from "./components/ModalReport";
 import ModalExpenses from "./components/ModalExpenses";
+import { ModalSyncData } from "./components/ModalSyncData";
 import FooterNav from "./components/FooterNav";
 import HeaderMenu from "./components/HeaderMenu";
 import {
@@ -43,6 +44,7 @@ import {
   Circle,
   Sparkles,
   DollarSign,
+  Database,
 } from "lucide-react";
 
 export default function App() {
@@ -170,6 +172,7 @@ export default function App() {
   >(null);
   const [isCalendarExpanded, setCalendarExpanded] = useState(false);
   const [showPermissionGuide, setShowPermissionGuide] = useState(false);
+  const [isSyncModalOpen, setSyncModalOpen] = useState(false);
 
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [editingReservation, setEditingReservation] =
@@ -625,16 +628,16 @@ export default function App() {
       {firebaseError && currentView === AppView.HOME && (
         <div className="relative z-50 p-3 bg-amber-500/90 backdrop-blur-md text-white flex items-center justify-between shadow-2xl">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5" />
-            <span className="text-[10px] font-bold uppercase tracking-tighter">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+            <span className="text-[10px] font-bold uppercase tracking-tight">
               Firebase: Acesso Negado (Regras de Segurança)
             </span>
           </div>
           <button
-            onClick={() => setShowPermissionGuide(true)}
-            className="px-3 py-1 bg-white/20 rounded-full text-[10px] font-black uppercase"
+            onClick={() => setSyncModalOpen(true)}
+            className="px-3 py-1 bg-white/20 hover:bg-white/30 active:scale-95 rounded-full text-[10px] font-black uppercase tracking-wide transition-all"
           >
-            Como Fixar
+            Arrumar / Sincronizar
           </button>
         </div>
       )}
@@ -723,12 +726,19 @@ export default function App() {
 
                 <div className="flex-shrink-0 flex items-center justify-end gap-2">
                   {firebaseError && (
-                    <AlertTriangle className="w-6 h-6 text-amber-400 drop-shadow-lg" />
+                    <button
+                      onClick={() => setSyncModalOpen(true)}
+                      className="p-1 hover:scale-110 active:scale-95 transition-all text-amber-400"
+                      title="Firebase com permissão negada. Clique para sincronizar."
+                    >
+                      <AlertTriangle className="w-6 h-6 drop-shadow-lg" />
+                    </button>
                   )}
                   <HeaderMenu
                     currentView={currentView}
                     setCurrentView={setCurrentView}
                     status={{ costa: costaStatus, forte: forteStatus }}
+                    onOpenSyncModal={() => setSyncModalOpen(true)}
                     handleViewReservation={(date, highlight, aptId) => {
                       setSelectedDate(
                         typeof date === "string" ? new Date(date) : date,
@@ -891,6 +901,13 @@ export default function App() {
                         <DollarSign className="w-4 h-4 text-green-400" />
                         Despesas
                       </button>
+                      <button
+                        onClick={() => setSyncModalOpen(true)}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <Database className="w-4 h-4 text-sky-400" />
+                        Banco & Nuvem
+                      </button>
                     </div>
                     {renderStatusCards(ApartmentId.COSTA)}
                     <WeeklyCalendar
@@ -935,6 +952,13 @@ export default function App() {
                         <DollarSign className="w-4 h-4 text-green-400" />
                         Despesas
                       </button>
+                      <button
+                        onClick={() => setSyncModalOpen(true)}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <Database className="w-4 h-4 text-sky-400" />
+                        Banco & Nuvem
+                      </button>
                     </div>
                     {renderStatusCards(ApartmentId.FORTE)}
                     <WeeklyCalendar
@@ -976,59 +1000,16 @@ export default function App() {
         </>
       )}
 
-      {showPermissionGuide && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/90 backdrop-blur-md"
-            onClick={() => setShowPermissionGuide(false)}
-          />
-          <div className="relative glass-panel w-full max-w-md p-8 rounded-[3rem] text-slate-800 animate-in fade-in slide-in-from-bottom-10">
-            <Info className="w-12 h-12 text-primary mb-4 mx-auto" />
-            <h2 className="text-2xl font-black text-center mb-6">
-              Arrumar Permissões
-            </h2>
-            <div className="space-y-4 text-sm font-medium text-slate-600">
-              <p>
-                O app está salvando tudo no seu celular (**LocalStorage**), mas
-                não está enviando para a Nuvem devido às regras do seu projeto
-                Firebase.
-              </p>
-              <div className="bg-slate-100 p-4 rounded-2xl">
-                <p className="font-bold text-slate-900 mb-2">
-                  Siga estes passos:
-                </p>
-                <ol className="list-decimal list-inside space-y-2">
-                  <li>
-                    Acesse <b>console.firebase.google.com</b>
-                  </li>
-                  <li>
-                    Vá em <b>Firestore Database</b>
-                  </li>
-                  <li>
-                    Clique na aba <b>Rules (Regras)</b>
-                  </li>
-                  <li>
-                    Altere para:
-                    <br />
-                    <code className="text-primary font-bold">
-                      allow read, write: if true;
-                    </code>
-                  </li>
-                  <li>
-                    Clique em <b>Publish (Publicar)</b>
-                  </li>
-                </ol>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowPermissionGuide(false)}
-              className="mt-8 w-full py-4 bg-primary text-white font-black rounded-2xl shadow-xl"
-            >
-              Entendi, vou ajustar!
-            </button>
-          </div>
-        </div>
-      )}
+      <ModalSyncData
+        isOpen={isSyncModalOpen}
+        onClose={() => setSyncModalOpen(false)}
+        onDataChanged={loadData}
+        activeData={{
+          reservations,
+          services,
+          expenses,
+        }}
+      />
 
       {isCalendarExpanded && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">

@@ -9,6 +9,7 @@ import {
   CalendarCheck,
   Building,
   House,
+  Database,
 } from "lucide-react";
 
 interface HeaderMenuProps {
@@ -22,6 +23,7 @@ interface HeaderMenuProps {
   ) => void;
   onAddService: (type: ServiceType, apt?: ApartmentId) => void;
   onAddReservation: (apt: ApartmentId) => void;
+  onOpenSyncModal?: () => void;
 }
 
 export default function HeaderMenu({
@@ -31,6 +33,7 @@ export default function HeaderMenu({
   handleViewReservation,
   onAddService,
   onAddReservation,
+  onOpenSyncModal,
 }: HeaderMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -126,6 +129,17 @@ export default function HeaderMenu({
                 <CalendarCheck className="w-4 h-4 text-blue-400" /> Próxima
                 Praia do Forte
               </button>
+              {onOpenSyncModal && (
+                <button
+                  onClick={() => {
+                    setIsOpen(false);
+                    onOpenSyncModal();
+                  }}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors border-t border-white/10 text-sky-300"
+                >
+                  <Database className="w-4 h-4 text-sky-400" /> Banco de Dados & Nuvem
+                </button>
+              )}
             </div>
           ) : (
             <div className="flex flex-col py-2">
@@ -209,6 +223,17 @@ export default function HeaderMenu({
                 />{" "}
                 Reserva Atual
               </button>
+              {onOpenSyncModal && (
+                <button
+                  onClick={() => {
+                    setIsOpen(false);
+                    onOpenSyncModal();
+                  }}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors border-t border-white/10 text-sky-300"
+                >
+                  <Database className="w-4 h-4 text-sky-400" /> Banco de Dados & Nuvem
+                </button>
+              )}
             </div>
           )}
         </div>

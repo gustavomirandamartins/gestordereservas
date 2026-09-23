@@ -50,23 +50,246 @@ const LOCAL_RES_KEY = "bahia_gestor_reservations";
 const LOCAL_SERV_KEY = "bahia_gestor_services";
 const LOCAL_EXP_KEY = "bahia_gestor_expenses";
 
+const getLocalReservations = (): Reservation[] => {
+  const local = localStorage.getItem(LOCAL_RES_KEY);
+  if (!local) return [];
+  try {
+    const parsed = JSON.parse(local);
+    return parsed.map((r: any) => ({
+      ...r,
+      checkIn: new Date(r.checkIn),
+      checkOut: new Date(r.checkOut),
+    }));
+  } catch (e) {
+    return [];
+  }
+};
+
+const getLocalServices = (): Service[] => {
+  const local = localStorage.getItem(LOCAL_SERV_KEY);
+  if (!local) return [];
+  try {
+    const parsed = JSON.parse(local);
+    return parsed.map((s: any) => ({
+      ...s,
+      date: new Date(s.date),
+    }));
+  } catch (e) {
+    return [];
+  }
+};
+
+const getLocalExpenses = (): Expense[] => {
+  const local = localStorage.getItem(LOCAL_EXP_KEY);
+  if (!local) return [];
+  try {
+    const parsed = JSON.parse(local);
+    return parsed.map((e: any) => ({
+      ...e,
+      date: e.date ? new Date(e.date) : undefined,
+    }));
+  } catch (e) {
+    return [];
+  }
+};
+
 export const storage = {
+  getLocalCounts: () => {
+    return {
+      reservations: getLocalReservations().length,
+      services: getLocalServices().length,
+      expenses: getLocalExpenses().length,
+    };
+  },
+
+  checkFirebaseConnection: async (): Promise<{ ok: boolean; code?: string; message?: string }> => {
+    try {
+      const q = query(collection(db, RESERVATIONS_COL));
+      await getDocs(q);
+      return { ok: true };
+    } catch (e: any) {
+      return { ok: false, code: e.code, message: e.message };
+    }
+  },
+
+  syncLocalToCloud: async (override?: {
+    reservations?: Reservation[];
+    services?: Service[];
+    expenses?: Expense[];
+  }): Promise<{ reservations: number; services: number; expenses: number }> => {
+    const localRes =
+      override?.reservations && override.reservations.length > 0
+        ? override.reservations
+        : getLocalReservations();
+    const localServ =
+      override?.services && override.services.length > 0
+        ? override.services
+        : getLocalServices();
+    const localExp =
+      override?.expenses && override.expenses.length > 0
+        ? override.expenses
+        : getLocalExpenses();
+
+    if (localRes.length > 0) localStorage.setItem(LOCAL_RES_KEY, JSON.stringify(localRes));
+    if (localServ.length > 0) localStorage.setItem(LOCAL_SERV_KEY, JSON.stringify(localServ));
+    if (localExp.length > 0) localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(localExp));
+
+    let resCount = 0;
+    for (const r of localRes) {
+      const docRef = doc(db, RESERVATIONS_COL, r.id);
+      const dataToSave: any = {
+        ...r,
+        checkIn: Timestamp.fromDate(new Date(r.checkIn)),
+        checkOut: Timestamp.fromDate(new Date(r.checkOut)),
+      };
+      Object.keys(dataToSave).forEach((key) => {
+        if (dataToSave[key] === undefined) delete dataToSave[key];
+      });
+      await setDoc(docRef, dataToSave);
+      resCount++;
+    }
+
+    let servCount = 0;
+    for (const s of localServ) {
+      const docRef = doc(db, SERVICES_COL, s.id);
+      const dataToSave: any = {
+        ...s,
+        date: Timestamp.fromDate(new Date(s.date)),
+      };
+      Object.keys(dataToSave).forEach((key) => {
+        if (dataToSave[key] === undefined) delete dataToSave[key];
+      });
+      await setDoc(docRef, dataToSave);
+      servCount++;
+    }
+
+    let expCount = 0;
+    for (const e of localExp) {
+      const docRef = doc(db, EXPENSES_COL, e.id);
+      const dataToSave: any = {
+        ...e,
+        date: e.date ? Timestamp.fromDate(new Date(e.date)) : null,
+      };
+      Object.keys(dataToSave).forEach((key) => {
+        if (dataToSave[key] === undefined) delete dataToSave[key];
+      });
+      await setDoc(docRef, dataToSave);
+      expCount++;
+    }
+
+    return { reservations: resCount, services: servCount, expenses: expCount };
+  },
+
+  exportBackupData: (override?: {
+    reservations?: Reservation[];
+    services?: Service[];
+    expenses?: Expense[];
+  }): string => {
+    const localRes =
+      override?.reservations && override.reservations.length > 0
+        ? override.reservations
+        : getLocalReservations();
+    const localServ =
+      override?.services && override.services.length > 0
+        ? override.services
+        : getLocalServices();
+    const localExp =
+      override?.expenses && override.expenses.length > 0
+        ? override.expenses
+        : getLocalExpenses();
+
+    const backup = {
+      version: "1.0",
+      app: "Gestor de Reservas - Costa España & Praia do Forte",
+      exportedAt: new Date().toISOString(),
+      counts: {
+        reservations: localRes.length,
+        services: localServ.length,
+        expenses: localExp.length,
+      },
+      reservations: localRes,
+      services: localServ,
+      expenses: localExp,
+    };
+
+    return JSON.stringify(backup, null, 2);
+  },
+
+  importBackupData: async (jsonContent: string): Promise<{ reservations: number; services: number; expenses: number }> => {
+    const data = JSON.parse(jsonContent);
+    if (!data || (!Array.isArray(data.reservations) && !Array.isArray(data.services) && !Array.isArray(data.expenses))) {
+      throw new Error("Formato de arquivo inválido. Deve conter dados de reservas, serviços ou despesas.");
+    }
+
+    const reservations: Reservation[] = Array.isArray(data.reservations)
+      ? data.reservations.map((r: any) => ({
+          ...r,
+          checkIn: new Date(r.checkIn),
+          checkOut: new Date(r.checkOut),
+        }))
+      : [];
+
+    const services: Service[] = Array.isArray(data.services)
+      ? data.services.map((s: any) => ({
+          ...s,
+          date: new Date(s.date),
+        }))
+      : [];
+
+    const expenses: Expense[] = Array.isArray(data.expenses)
+      ? data.expenses.map((e: any) => ({
+          ...e,
+          date: e.date ? new Date(e.date) : undefined,
+        }))
+      : [];
+
+    localStorage.setItem(LOCAL_RES_KEY, JSON.stringify(reservations));
+    localStorage.setItem(LOCAL_SERV_KEY, JSON.stringify(services));
+    localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(expenses));
+
+    try {
+      await storage.syncLocalToCloud();
+    } catch (e) {
+      console.warn("Importado para LocalStorage, mas o Firebase na nuvem não aceitou gravação.");
+    }
+
+    return {
+      reservations: reservations.length,
+      services: services.length,
+      expenses: expenses.length,
+    };
+  },
+
   getReservations: async (): Promise<Reservation[]> => {
+    const localData = getLocalReservations();
+
     try {
       const q = query(collection(db, RESERVATIONS_COL));
       const querySnapshot = await getDocs(q);
 
       if (querySnapshot.empty) {
-        // Tenta seed inicial se tiver permissão
+        // Se o Firestore está vazio mas TEMOS dados locais, enviamos os dados locais para a nuvem
+        if (localData.length > 0) {
+          try {
+            for (const res of localData) {
+              await storage.saveReservation(res);
+            }
+          } catch (e) {}
+          return localData;
+        }
+
+        // Se Firestore está vazio E não temos dados locais, inicializa com mock
         try {
           for (const res of INITIAL_RESERVATIONS) {
             await storage.saveReservation(res);
           }
         } catch (e) {}
+        localStorage.setItem(LOCAL_RES_KEY, JSON.stringify(INITIAL_RESERVATIONS));
         return INITIAL_RESERVATIONS;
       }
 
-      const data = querySnapshot.docs.map((doc) => {
+      // Firestore retornou dados
+      const cloudData = querySnapshot.docs.map((doc) => {
         const d = doc.data();
         return {
           ...d,
@@ -78,22 +301,32 @@ export const storage = {
         } as Reservation;
       });
 
-      localStorage.setItem(LOCAL_RES_KEY, JSON.stringify(data));
-      return data;
+      // Se temos dados locais que NÃO estão no Firestore, mesclamos e sincronizamos
+      const cloudIds = new Set(cloudData.map((r) => r.id));
+      const missingInCloud = localData.filter((r) => !cloudIds.has(r.id));
+
+      if (missingInCloud.length > 0) {
+        try {
+          for (const res of missingInCloud) {
+            await storage.saveReservation(res);
+          }
+        } catch (e) {}
+      }
+
+      const mergedMap = new Map<string, Reservation>();
+      cloudData.forEach((r) => mergedMap.set(r.id, r));
+      missingInCloud.forEach((r) => mergedMap.set(r.id, r));
+      const finalData = Array.from(mergedMap.values());
+
+      localStorage.setItem(LOCAL_RES_KEY, JSON.stringify(finalData));
+      return finalData;
     } catch (e: any) {
       console.warn(
         "Firestore inacessível. Usando LocalStorage ou dados iniciais.",
       );
-      const local = localStorage.getItem(LOCAL_RES_KEY);
-      if (local) {
-        const parsed = JSON.parse(local);
-        return parsed.map((r: any) => ({
-          ...r,
-          checkIn: new Date(r.checkIn),
-          checkOut: new Date(r.checkOut),
-        }));
+      if (localData.length > 0) {
+        return localData;
       }
-      // Se for erro de permissão, lançamos para o App.tsx exibir o aviso
       if (e.code === "permission-denied") throw e;
       return INITIAL_RESERVATIONS;
     }
@@ -143,18 +376,28 @@ export const storage = {
   },
 
   getServices: async (): Promise<Service[]> => {
+    const localData = getLocalServices();
+
     try {
       const q = query(collection(db, SERVICES_COL));
       const querySnapshot = await getDocs(q);
 
       if (querySnapshot.empty) {
+        if (localData.length > 0) {
+          try {
+            for (const s of localData) await storage.saveService(s);
+          } catch (e) {}
+          return localData;
+        }
+
         try {
           for (const s of INITIAL_SERVICES) await storage.saveService(s);
         } catch (e) {}
+        localStorage.setItem(LOCAL_SERV_KEY, JSON.stringify(INITIAL_SERVICES));
         return INITIAL_SERVICES;
       }
 
-      const data = querySnapshot.docs.map((doc) => {
+      const cloudData = querySnapshot.docs.map((doc) => {
         const d = doc.data();
         return {
           ...d,
@@ -162,14 +405,25 @@ export const storage = {
           date: d.date?.toDate ? d.date.toDate() : new Date(d.date),
         } as Service;
       });
-      localStorage.setItem(LOCAL_SERV_KEY, JSON.stringify(data));
-      return data;
-    } catch (e: any) {
-      const local = localStorage.getItem(LOCAL_SERV_KEY);
-      if (local) {
-        const parsed = JSON.parse(local);
-        return parsed.map((s: any) => ({ ...s, date: new Date(s.date) }));
+
+      const cloudIds = new Set(cloudData.map((s) => s.id));
+      const missingInCloud = localData.filter((s) => !cloudIds.has(s.id));
+
+      if (missingInCloud.length > 0) {
+        try {
+          for (const s of missingInCloud) await storage.saveService(s);
+        } catch (e) {}
       }
+
+      const mergedMap = new Map<string, Service>();
+      cloudData.forEach((s) => mergedMap.set(s.id, s));
+      missingInCloud.forEach((s) => mergedMap.set(s.id, s));
+      const finalData = Array.from(mergedMap.values());
+
+      localStorage.setItem(LOCAL_SERV_KEY, JSON.stringify(finalData));
+      return finalData;
+    } catch (e: any) {
+      if (localData.length > 0) return localData;
       if (e.code === "permission-denied") throw e;
       return INITIAL_SERVICES;
     }
@@ -216,11 +470,23 @@ export const storage = {
   },
 
   getExpenses: async (): Promise<Expense[]> => {
+    const localData = getLocalExpenses();
+
     try {
       const q = query(collection(db, EXPENSES_COL));
       const querySnapshot = await getDocs(q);
 
-      const data = querySnapshot.docs.map((doc) => {
+      if (querySnapshot.empty) {
+        if (localData.length > 0) {
+          try {
+            for (const exp of localData) await storage.saveExpense(exp);
+          } catch (e) {}
+          return localData;
+        }
+        return [];
+      }
+
+      const cloudData = querySnapshot.docs.map((doc) => {
         const d = doc.data();
         return {
           ...d,
@@ -232,17 +498,25 @@ export const storage = {
             : undefined,
         } as Expense;
       });
-      localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(data));
-      return data;
-    } catch (e: any) {
-      const local = localStorage.getItem(LOCAL_EXP_KEY);
-      if (local) {
-        const parsed = JSON.parse(local);
-        return parsed.map((e: any) => ({
-          ...e,
-          date: e.date ? new Date(e.date) : undefined,
-        }));
+
+      const cloudIds = new Set(cloudData.map((e) => e.id));
+      const missingInCloud = localData.filter((e) => !cloudIds.has(e.id));
+
+      if (missingInCloud.length > 0) {
+        try {
+          for (const exp of missingInCloud) await storage.saveExpense(exp);
+        } catch (e) {}
       }
+
+      const mergedMap = new Map<string, Expense>();
+      cloudData.forEach((e) => mergedMap.set(e.id, e));
+      missingInCloud.forEach((e) => mergedMap.set(e.id, e));
+      const finalData = Array.from(mergedMap.values());
+
+      localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(finalData));
+      return finalData;
+    } catch (e: any) {
+      if (localData.length > 0) return localData;
       if (e.code === "permission-denied") throw e;
       return [];
     }
