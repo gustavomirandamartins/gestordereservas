@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ApartmentId, Reservation, Service, ServiceType } from "../types";
+import { PlatformBadge } from "./PlatformBrand";
 import {
   ChevronLeft,
   ChevronRight,
@@ -218,9 +219,7 @@ const WeeklyCalendar: React.FC<WeeklyCalendarProps> = ({
                             {res.guestName}
                           </h4>
                         </div>
-                        <span className="text-[9px] font-bold bg-white/10 px-2 py-1 rounded-md text-slate-300 uppercase border border-white/10">
-                          {res.platform}
-                        </span>
+                        <PlatformBadge platform={res.platform} size="sm" />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 mt-2">

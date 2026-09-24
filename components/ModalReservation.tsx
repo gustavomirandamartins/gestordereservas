@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { ApartmentId, Platform, Reservation } from "../types";
+import { PlatformBadge, PlatformContent } from "./PlatformBrand";
 import {
   X,
   User,
@@ -158,7 +159,7 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-[2.5rem] shadow-2xl p-6 overflow-hidden animate-in fade-in zoom-in duration-200 h-[85vh] overflow-y-auto no-scrollbar">
+      <div className="relative w-full max-w-lg bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-[2.5rem] shadow-2xl p-6 overflow-hidden animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto no-scrollbar">
         <div className="flex justify-between items-center mb-6">
           <button
             onClick={onClose}
@@ -208,17 +209,24 @@ const ModalReservation: React.FC<ModalReservationProps> = ({
             <label className="text-xs font-bold uppercase tracking-wider text-slate-400 ml-2 mb-2 block">
               Plataforma
             </label>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-              {Object.values(Platform).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPlatform(p)}
-                  className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${platform === p ? "bg-[#FF385C] text-white" : "bg-white/5 text-slate-300 border border-white/10"}`}
-                >
-                  {p}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {Object.values(Platform).map((p) => {
+                const isSelected = platform === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPlatform(p)}
+                    className={`h-11 px-2 rounded-2xl transition-all flex items-center justify-center border w-full overflow-hidden ${
+                      isSelected
+                        ? "bg-white/15 border-sky-400 ring-2 ring-sky-400/50 shadow-lg"
+                        : "bg-white/5 border-white/10 hover:bg-white/10 opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <PlatformContent platform={p} size="sm" />
+                  </button>
+                );
+              })}
             </div>
           </div>
 

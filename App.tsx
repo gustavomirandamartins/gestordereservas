@@ -23,6 +23,7 @@ import ModalReport from "./components/ModalReport";
 import ModalExpenses from "./components/ModalExpenses";
 import { ModalSyncData } from "./components/ModalSyncData";
 import { ModalNotifications } from "./components/ModalNotifications";
+import { PlatformBadge } from "./components/PlatformBrand";
 import { notificationService } from "./services/notificationService";
 import FooterNav from "./components/FooterNav";
 import HeaderMenu from "./components/HeaderMenu";
@@ -435,9 +436,7 @@ export default function App() {
               <span className="text-[10px] font-black uppercase tracking-widest text-green-600 bg-green-100 px-3 py-1 rounded-full inline-flex items-center gap-1">
                 <Activity className="w-3 h-3 animate-pulse" /> Reserva Atual
               </span>
-              <span className="text-[10px] font-bold text-slate-400 uppercase">
-                {current.platform}
-              </span>
+              <PlatformBadge platform={current.platform} size="md" />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4">
               <h2 className="text-2xl font-black text-white">
@@ -513,9 +512,7 @@ export default function App() {
               <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full inline-block">
                 Próxima Reserva
               </span>
-              <span className="text-[10px] font-bold text-slate-400 uppercase">
-                {upcoming.platform}
-              </span>
+              <PlatformBadge platform={upcoming.platform} size="md" />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4">
               <h2 className="text-2xl font-black text-white">

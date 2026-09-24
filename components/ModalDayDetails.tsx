@@ -1,5 +1,6 @@
 import React from "react";
 import { Reservation, Service, ApartmentId, ServiceType } from "../types";
+import { PlatformBadge } from "./PlatformBrand";
 import {
   X,
   Calendar,
@@ -162,9 +163,7 @@ const ModalDayDetails: React.FC<ModalDayDetailsProps> = ({
                             ? "Costa España"
                             : "Praia do Forte"}
                         </span>
-                        <span className="text-[9px] font-bold bg-white/10 px-2 py-0.5 rounded text-slate-300 border border-white/10">
-                          {res.platform}
-                        </span>
+                        <PlatformBadge platform={res.platform} size="sm" />
                       </div>
                       <p className="font-bold text-white">{res.guestName}</p>
                       <div className="flex flex-col gap-1 mt-1 text-[11px] text-slate-400 font-medium">
