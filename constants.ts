@@ -1,43 +1,6 @@
 import { ApartmentId, Platform, Reservation, Service, ServiceType } from "./types";
 
-export const INITIAL_RESERVATIONS: Reservation[] = [
-  {
-    id: '1',
-    apartmentId: ApartmentId.COSTA,
-    guestName: 'Mariana Silva',
-    platform: Platform.BOOKING,
-    checkIn: new Date(new Date().setDate(new Date().getDate() + 2)),
-    checkInTime: '14:00',
-    checkOut: new Date(new Date().setDate(new Date().getDate() + 5)),
-    checkOutTime: '11:00',
-    guests: 4,
-    price: 1200
-  },
-  {
-    id: '2',
-    apartmentId: ApartmentId.FORTE,
-    guestName: 'Ricardo Mendes',
-    platform: Platform.AIRBNB,
-    checkIn: new Date(new Date().setDate(new Date().getDate() + 2)),
-    checkInTime: '14:00',
-    checkOut: new Date(new Date().setDate(new Date().getDate() + 6)),
-    checkOutTime: '11:00',
-    guests: 2,
-    price: 2500
-  },
-  {
-    id: '3',
-    apartmentId: ApartmentId.COSTA,
-    guestName: 'João Pedro',
-    platform: Platform.MAMAES,
-    checkIn: new Date(new Date().setDate(new Date().getDate() + 10)),
-    checkInTime: '14:00',
-    checkOut: new Date(new Date().setDate(new Date().getDate() + 15)),
-    checkOutTime: '11:00',
-    guests: 3,
-    price: 1800
-  }
-];
+export const INITIAL_RESERVATIONS: Reservation[] = [];
 
 export const INITIAL_SERVICES: Service[] = [
   {

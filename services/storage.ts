@@ -49,17 +49,40 @@ const EXPENSES_COL = "expenses";
 const LOCAL_RES_KEY = "bahia_gestor_reservations";
 const LOCAL_SERV_KEY = "bahia_gestor_services";
 const LOCAL_EXP_KEY = "bahia_gestor_expenses";
+const DELETED_RES_KEY = "bahia_gestor_deleted_reservation_ids";
+
+export const getDeletedReservationIds = (): Set<string> => {
+  try {
+    const raw = localStorage.getItem(DELETED_RES_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch (e) {
+    return new Set();
+  }
+};
+
+export const addDeletedReservationId = (id: string) => {
+  try {
+    const set = getDeletedReservationIds();
+    set.add(id);
+    localStorage.setItem(DELETED_RES_KEY, JSON.stringify(Array.from(set)));
+  } catch (e) {}
+};
 
 const getLocalReservations = (): Reservation[] => {
   const local = localStorage.getItem(LOCAL_RES_KEY);
   if (!local) return [];
   try {
     const parsed = JSON.parse(local);
-    return parsed.map((r: any) => ({
-      ...r,
-      checkIn: new Date(r.checkIn),
-      checkOut: new Date(r.checkOut),
-    }));
+    const deletedIds = getDeletedReservationIds();
+    return parsed
+      .filter((r: any) => !deletedIds.has(r.id) && r.guestName !== "Mariana Silva")
+      .map((r: any) => ({
+        ...r,
+        checkIn: new Date(r.checkIn),
+        checkOut: new Date(r.checkOut),
+      }));
   } catch (e) {
     return [];
   }
@@ -261,6 +284,7 @@ export const storage = {
   },
 
   getReservations: async (): Promise<Reservation[]> => {
+    const deletedIds = getDeletedReservationIds();
     const localData = getLocalReservations();
 
     try {
@@ -278,28 +302,35 @@ export const storage = {
           return localData;
         }
 
-        // Se Firestore está vazio E não temos dados locais, inicializa com mock
-        try {
-          for (const res of INITIAL_RESERVATIONS) {
-            await storage.saveReservation(res);
-          }
-        } catch (e) {}
-        localStorage.setItem(LOCAL_RES_KEY, JSON.stringify(INITIAL_RESERVATIONS));
-        return INITIAL_RESERVATIONS;
+        // Se Firestore está vazio E não temos dados locais, não cria dados mockados
+        localStorage.setItem(LOCAL_RES_KEY, JSON.stringify([]));
+        return [];
       }
 
       // Firestore retornou dados
-      const cloudData = querySnapshot.docs.map((doc) => {
-        const d = doc.data();
-        return {
-          ...d,
-          id: doc.id,
-          checkIn: d.checkIn?.toDate ? d.checkIn.toDate() : new Date(d.checkIn),
-          checkOut: d.checkOut?.toDate
-            ? d.checkOut.toDate()
-            : new Date(d.checkOut),
-        } as Reservation;
-      });
+      const cloudData = querySnapshot.docs
+        .map((doc) => {
+          const d = doc.data();
+          return {
+            ...d,
+            id: doc.id,
+            checkIn: d.checkIn?.toDate ? d.checkIn.toDate() : new Date(d.checkIn),
+            checkOut: d.checkOut?.toDate
+              ? d.checkOut.toDate()
+              : new Date(d.checkOut),
+          } as Reservation;
+        })
+        .filter((r) => !deletedIds.has(r.id) && r.guestName !== "Mariana Silva");
+
+      // Se temos itens que foram marcados como deletados mas ainda existem no Firestore, removemos do Firestore
+      const deletedInCloud = querySnapshot.docs.filter(
+        (doc) => deletedIds.has(doc.id) || doc.data().guestName === "Mariana Silva"
+      );
+      for (const dDoc of deletedInCloud) {
+        try {
+          await deleteDoc(doc(db, RESERVATIONS_COL, dDoc.id));
+        } catch (e) {}
+      }
 
       // Se temos dados locais que NÃO estão no Firestore, mesclamos e sincronizamos
       const cloudIds = new Set(cloudData.map((r) => r.id));
@@ -316,23 +347,32 @@ export const storage = {
       const mergedMap = new Map<string, Reservation>();
       cloudData.forEach((r) => mergedMap.set(r.id, r));
       missingInCloud.forEach((r) => mergedMap.set(r.id, r));
-      const finalData = Array.from(mergedMap.values());
+      const finalData = Array.from(mergedMap.values()).filter(
+        (r) => !deletedIds.has(r.id) && r.guestName !== "Mariana Silva"
+      );
 
       localStorage.setItem(LOCAL_RES_KEY, JSON.stringify(finalData));
       return finalData;
     } catch (e: any) {
       console.warn(
-        "Firestore inacessível. Usando LocalStorage ou dados iniciais.",
+        "Firestore inacessível. Usando LocalStorage.",
       );
       if (localData.length > 0) {
         return localData;
       }
       if (e.code === "permission-denied") throw e;
-      return INITIAL_RESERVATIONS;
+      return [];
     }
   },
 
   saveReservation: async (res: Reservation) => {
+    // Se estava na lista de deletados, remove da lista de deletados pois é nova ou editada intencionalmente
+    const deletedIds = getDeletedReservationIds();
+    if (deletedIds.has(res.id)) {
+      deletedIds.delete(res.id);
+      localStorage.setItem(DELETED_RES_KEY, JSON.stringify(Array.from(deletedIds)));
+    }
+
     // Atualiza cache local para resposta instantânea
     const local = localStorage.getItem(LOCAL_RES_KEY);
     const list = local ? JSON.parse(local) : [];
@@ -363,6 +403,9 @@ export const storage = {
   },
 
   deleteReservation: async (id: string) => {
+    // Registra na lista de IDs permanentemente deletados
+    addDeletedReservationId(id);
+
     const local = localStorage.getItem(LOCAL_RES_KEY);
     if (local) {
       const list = JSON.parse(local).filter((r: any) => r.id !== id);
@@ -411,7 +454,9 @@ export const storage = {
 
       if (missingInCloud.length > 0) {
         try {
-          for (const s of missingInCloud) await storage.saveService(s);
+          for (const s of missingInCloud) {
+            await storage.saveService(s);
+          }
         } catch (e) {}
       }
 
@@ -423,6 +468,7 @@ export const storage = {
       localStorage.setItem(LOCAL_SERV_KEY, JSON.stringify(finalData));
       return finalData;
     } catch (e: any) {
+      console.warn("Firestore inacessível para serviços. Usando LocalStorage.");
       if (localData.length > 0) return localData;
       if (e.code === "permission-denied") throw e;
       return INITIAL_SERVICES;
@@ -443,13 +489,9 @@ export const storage = {
         ...serv,
         date: Timestamp.fromDate(new Date(serv.date)),
       };
-
       Object.keys(dataToSave).forEach((key) => {
-        if (dataToSave[key] === undefined) {
-          delete dataToSave[key];
-        }
+        if (dataToSave[key] === undefined) delete dataToSave[key];
       });
-
       await setDoc(docRef, dataToSave);
     } catch (e: any) {
       if (e.code === "permission-denied") throw e;
@@ -479,8 +521,8 @@ export const storage = {
       if (querySnapshot.empty) {
         if (localData.length > 0) {
           try {
-            for (const exp of localData) await storage.saveExpense(exp);
-          } catch (e) {}
+            for (const e of localData) await storage.saveExpense(e);
+          } catch (err) {}
           return localData;
         }
         return [];
@@ -491,11 +533,7 @@ export const storage = {
         return {
           ...d,
           id: doc.id,
-          date: d.date
-            ? d.date.toDate
-              ? d.date.toDate()
-              : new Date(d.date)
-            : undefined,
+          date: d.date?.toDate ? d.date.toDate() : d.date ? new Date(d.date) : undefined,
         } as Expense;
       });
 
@@ -504,7 +542,9 @@ export const storage = {
 
       if (missingInCloud.length > 0) {
         try {
-          for (const exp of missingInCloud) await storage.saveExpense(exp);
+          for (const exp of missingInCloud) {
+            await storage.saveExpense(exp);
+          }
         } catch (e) {}
       }
 
@@ -516,6 +556,7 @@ export const storage = {
       localStorage.setItem(LOCAL_EXP_KEY, JSON.stringify(finalData));
       return finalData;
     } catch (e: any) {
+      console.warn("Firestore inacessível para despesas. Usando LocalStorage.");
       if (localData.length > 0) return localData;
       if (e.code === "permission-denied") throw e;
       return [];
@@ -536,14 +577,9 @@ export const storage = {
         ...exp,
         date: exp.date ? Timestamp.fromDate(new Date(exp.date)) : null,
       };
-
-      // Firestore does not allow undefined values
       Object.keys(dataToSave).forEach((key) => {
-        if (dataToSave[key] === undefined) {
-          delete dataToSave[key];
-        }
+        if (dataToSave[key] === undefined) delete dataToSave[key];
       });
-
       await setDoc(docRef, dataToSave);
     } catch (e: any) {
       if (e.code === "permission-denied") throw e;

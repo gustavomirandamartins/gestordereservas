@@ -176,15 +176,24 @@ export const ContratoIconSvg: React.FC<{ className?: string }> = ({
 /**
  * Retorna diretamente as informações internas da plataforma (logo, imagem, ícone e texto)
  * sem a tag/span externa envolvente.
+ * Usado na janela de criação/edição para manter o tamanho proporcional ajustado.
  */
 export const PlatformContent: React.FC<{
   platform: Platform | string;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   className?: string;
 }> = ({ platform, size = "md", className = "" }) => {
   const key = getPlatformKey(platform);
 
   const config = {
+    xs: {
+      airbnb: "h-3.5",
+      booking: "h-2.5",
+      mamaes: "h-3.5",
+      iconH: "w-3 h-3",
+      text: "text-[9px]",
+      gap: "gap-1",
+    },
     sm: {
       airbnb: "h-5",
       booking: "h-3.5",
@@ -242,29 +251,38 @@ export const PlatformContent: React.FC<{
 
 export interface PlatformBadgeProps {
   platform: Platform | string;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   className?: string;
 }
 
 /**
  * Tag com Ícone e Nome da Plataforma com container delimitador (usado em cards de reserva e agendas).
+ * Reduzida para ser discreta, elegante e proporcional ao cabeçalho dos cards.
  */
 export const PlatformBadge: React.FC<PlatformBadgeProps> = ({
   platform,
-  size = "md",
+  size = "sm",
   className = "",
 }) => {
   const key = getPlatformKey(platform);
 
+  // Escala compacta e elegante para os spans de reserva atual, próxima reserva e calendários
   const config = {
+    xs: {
+      padding: "px-1.5 py-0.5",
+      contentSize: "xs" as const,
+    },
     sm: {
-      padding: "px-2.5 py-1",
+      padding: "px-2 py-0.5",
+      contentSize: "xs" as const,
     },
     md: {
-      padding: "px-3 py-1.5",
+      padding: "px-2.5 py-1",
+      contentSize: "sm" as const,
     },
     lg: {
-      padding: "px-3.5 py-2",
+      padding: "px-3 py-1.5",
+      contentSize: "md" as const,
     },
   }[size];
 
@@ -272,9 +290,9 @@ export const PlatformBadge: React.FC<PlatformBadgeProps> = ({
     return (
       <span
         title="Airbnb"
-        className={`inline-flex items-center justify-center rounded-xl bg-[#FF385C]/15 border border-[#FF385C]/40 text-[#FF5A5F] shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
+        className={`inline-flex items-center justify-center rounded-lg bg-[#FF385C]/15 border border-[#FF385C]/40 text-[#FF5A5F] shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
       >
-        <PlatformContent platform={platform} size={size} />
+        <PlatformContent platform={platform} size={config.contentSize} />
       </span>
     );
   }
@@ -283,9 +301,9 @@ export const PlatformBadge: React.FC<PlatformBadgeProps> = ({
     return (
       <span
         title="Booking.com"
-        className={`inline-flex items-center justify-center rounded-xl bg-[#003580]/40 border border-sky-500/50 shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
+        className={`inline-flex items-center justify-center rounded-lg bg-[#003580]/40 border border-sky-500/50 shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
       >
-        <PlatformContent platform={platform} size={size} />
+        <PlatformContent platform={platform} size={config.contentSize} />
       </span>
     );
   }
@@ -294,9 +312,9 @@ export const PlatformBadge: React.FC<PlatformBadgeProps> = ({
     return (
       <span
         title="Mamães Baianas"
-        className={`inline-flex items-center justify-center rounded-xl bg-amber-500/15 border border-amber-500/40 shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
+        className={`inline-flex items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/40 shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
       >
-        <PlatformContent platform={platform} size={size} />
+        <PlatformContent platform={platform} size={config.contentSize} />
       </span>
     );
   }
@@ -305,9 +323,9 @@ export const PlatformBadge: React.FC<PlatformBadgeProps> = ({
   return (
     <span
       title="Contrato Direto"
-      className={`inline-flex items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
+      className={`inline-flex items-center justify-center rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 shadow-sm select-none transition-all flex-shrink-0 max-w-full overflow-hidden ${config.padding} ${className}`}
     >
-      <PlatformContent platform={platform} size={size} />
+      <PlatformContent platform={platform} size={config.contentSize} />
     </span>
   );
 };
@@ -340,10 +358,10 @@ export const PlatformIcon: React.FC<PlatformIconProps> = ({
   }[key];
 
   const sizeClasses = {
-    xs: "w-3.5 h-3.5",
-    sm: "w-4.5 h-4.5",
-    md: "w-6 h-6",
-    lg: "w-8 h-8",
+    xs: "w-3 h-3",
+    sm: "w-4 h-4",
+    md: "w-5 h-5",
+    lg: "w-6 h-6",
   }[size];
 
   return (

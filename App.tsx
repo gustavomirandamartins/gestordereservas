@@ -79,13 +79,21 @@ export default function App() {
 
       // Carregar localmente em caso de falha
       const localRes = localStorage.getItem("bahia_gestor_reservations");
-      if (localRes)
-        resDataLocal = JSON.parse(localRes).map((r: any) => ({
+      if (localRes) {
+        let parsed = JSON.parse(localRes);
+        try {
+          const rawDel = localStorage.getItem("bahia_gestor_deleted_reservation_ids");
+          const delIds = new Set(rawDel ? JSON.parse(rawDel) : []);
+          parsed = parsed.filter((r: any) => !delIds.has(r.id) && r.guestName !== "Mariana Silva");
+        } catch (_) {}
+        resDataLocal = parsed.map((r: any) => ({
           ...r,
           checkIn: new Date(r.checkIn),
           checkOut: new Date(r.checkOut),
         }));
-      else resDataLocal = INITIAL_RESERVATIONS;
+      } else {
+        resDataLocal = [];
+      }
 
       const localServ = localStorage.getItem("bahia_gestor_services");
       if (localServ)
