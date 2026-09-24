@@ -3,11 +3,34 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>Gestor de Reservas</title>
-    <link rel="icon" href="/gestor-reservas-icon.png" />
-    <link rel="apple-touch-icon" href="/gestor-reservas-icon.png" />
+    <meta name="description" content="App gestor de reservas para apartamentos Costa España e Praia do Forte, com controle de serviços e calendário unificado." />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+
+    <!-- Apple iOS Web App -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Gestor de Reservas" />
+
+    <!-- Android & PWA -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0f172a" />
     <link rel="manifest" href="/manifest.json" />
+
+    <!-- Open Graph Social & Preview Cards -->
+    <meta property="og:title" content="Gestor de Reservas" />
+    <meta property="og:description" content="App gestor de reservas para apartamentos Costa España e Praia do Forte, com controle de serviços e calendário unificado." />
+    <meta property="og:image" content="/icon-512.png" />
+    <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -56,9 +79,18 @@
       .bg-radial-gradient {
         background: radial-gradient(circle at top, transparent 0%, rgba(2, 6, 23, 0.9) 100%);
       }
-      body {
+      html, body {
          min-height: 100vh;
          overflow: hidden; /* App-like feel */
+         touch-action: pan-x pan-y;
+         -webkit-text-size-adjust: 100%;
+         text-size-adjust: 100%;
+      }
+      /* Prevent mobile Safari from zooming in on input/select/textarea focus */
+      @media screen and (max-width: 768px) {
+        input, select, textarea {
+          font-size: 16px !important;
+        }
       }
       /* Hide scrollbar for clean UI */
       .no-scrollbar::-webkit-scrollbar {
@@ -73,6 +105,40 @@
         transition: background 0.3s ease, border-color 0.3s ease;
       }
     </style>
+    <script>
+      // Desabilitar zoom por gestos em dispositivos móveis (Safari iOS, Chrome Android, PWA)
+      document.addEventListener('gesturestart', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('gesturechange', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('gestureend', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      // Bloquear pinça com múltiplos dedos (pinch-to-zoom)
+      document.addEventListener('touchstart', function (e) {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchmove', function (e) {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      // Bloquear zoom por atalhos de roda/trackpad com Ctrl
+      document.addEventListener('wheel', function (e) {
+        if (e.ctrlKey) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+    </script>
   <script type="importmap">
 {
   "imports": {

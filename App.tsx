@@ -22,6 +22,8 @@ import ModalDayDetails from "./components/ModalDayDetails";
 import ModalReport from "./components/ModalReport";
 import ModalExpenses from "./components/ModalExpenses";
 import { ModalSyncData } from "./components/ModalSyncData";
+import { ModalNotifications } from "./components/ModalNotifications";
+import { notificationService } from "./services/notificationService";
 import FooterNav from "./components/FooterNav";
 import HeaderMenu from "./components/HeaderMenu";
 import {
@@ -45,6 +47,7 @@ import {
   Sparkles,
   DollarSign,
   Database,
+  Bell,
 } from "lucide-react";
 
 export default function App() {
@@ -173,6 +176,14 @@ export default function App() {
   const [isCalendarExpanded, setCalendarExpanded] = useState(false);
   const [showPermissionGuide, setShowPermissionGuide] = useState(false);
   const [isSyncModalOpen, setSyncModalOpen] = useState(false);
+  const [isNotificationsModalOpen, setNotificationsModalOpen] = useState(false);
+
+  // Iniciar verificação automática de notificações em segundo plano para lembretes de Check-in e Check-out
+  useEffect(() => {
+    if (reservations.length > 0) {
+      notificationService.startPeriodicCheck(() => reservations, 15);
+    }
+  }, [reservations]);
 
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [editingReservation, setEditingReservation] =
@@ -645,7 +656,14 @@ export default function App() {
       {currentView === AppView.HOME ? (
         <div className="relative z-10 w-full h-full flex items-center justify-center p-4">
           <div className="glass-panel rounded-[2.5rem] p-6 flex flex-col gap-6 w-full max-w-sm">
-            <div className="text-center pt-2">
+            <div className="flex flex-col items-center text-center pt-2">
+              <div className="w-16 h-16 mb-2 rounded-2xl overflow-hidden shadow-xl border border-white/15 bg-slate-800/80 p-0.5 flex items-center justify-center">
+                <img
+                  src="/icon-192.png"
+                  alt="Gestor de Reservas"
+                  className="w-full h-full object-cover rounded-[14px]"
+                />
+              </div>
               <h1 className="text-3xl font-extrabold text-white leading-tight drop-shadow-sm">
                 Gestor de Reservas
               </h1>
@@ -695,13 +713,23 @@ export default function App() {
                 <ChevronRight className="w-5 h-5 text-green-400" />
               </button>
             </div>
-            <button
-              onClick={() => setAuthModalOpen(true)}
-              className="w-full rounded-2xl bg-white/10 border border-white/10 p-4 text-center transition-all hover:bg-white/20 active:scale-95 flex items-center justify-center gap-3"
-            >
-              <LayoutDashboard className="w-5 h-5 text-primary" />
-              <span className="text-white font-bold">Painel Administrador</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setAuthModalOpen(true)}
+                className="flex-1 rounded-2xl bg-white/10 border border-white/10 p-3.5 text-center transition-all hover:bg-white/20 active:scale-95 flex items-center justify-center gap-2.5"
+              >
+                <LayoutDashboard className="w-4 h-4 text-primary" />
+                <span className="text-white text-sm font-bold">Painel Admin</span>
+              </button>
+              <button
+                onClick={() => setNotificationsModalOpen(true)}
+                className="rounded-2xl bg-white/10 border border-white/10 px-4 py-3.5 text-center transition-all hover:bg-white/20 active:scale-95 flex items-center justify-center gap-2 text-indigo-300 hover:text-white"
+                title="Configurar Notificações de Check-in e Check-out"
+              >
+                <Bell className="w-4 h-4" />
+                <span className="text-sm font-bold">Alertas</span>
+              </button>
+            </div>
           </div>
         </div>
       ) : (
@@ -724,7 +752,14 @@ export default function App() {
                     : APARTMENTS[activeApartmentId as ApartmentId]?.name}
                 </h1>
 
-                <div className="flex-shrink-0 flex items-center justify-end gap-2">
+                <div className="flex-shrink-0 flex items-center justify-end gap-1.5">
+                  <button
+                    onClick={() => setNotificationsModalOpen(true)}
+                    className="p-2 rounded-full glass-panel flex items-center justify-center hover:bg-white/10 active:scale-95 transition-all text-indigo-300 hover:text-white"
+                    title="Lembretes e Notificações Push"
+                  >
+                    <Bell className="w-5 h-5" />
+                  </button>
                   {firebaseError && (
                     <button
                       onClick={() => setSyncModalOpen(true)}
@@ -739,6 +774,7 @@ export default function App() {
                     setCurrentView={setCurrentView}
                     status={{ costa: costaStatus, forte: forteStatus }}
                     onOpenSyncModal={() => setSyncModalOpen(true)}
+                    onOpenNotificationsModal={() => setNotificationsModalOpen(true)}
                     handleViewReservation={(date, highlight, aptId) => {
                       setSelectedDate(
                         typeof date === "string" ? new Date(date) : date,
@@ -908,6 +944,13 @@ export default function App() {
                         <Database className="w-4 h-4 text-sky-400" />
                         Banco & Nuvem
                       </button>
+                      <button
+                        onClick={() => setNotificationsModalOpen(true)}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <Bell className="w-4 h-4 text-indigo-400" />
+                        Lembretes
+                      </button>
                     </div>
                     {renderStatusCards(ApartmentId.COSTA)}
                     <WeeklyCalendar
@@ -959,6 +1002,13 @@ export default function App() {
                         <Database className="w-4 h-4 text-sky-400" />
                         Banco & Nuvem
                       </button>
+                      <button
+                        onClick={() => setNotificationsModalOpen(true)}
+                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
+                      >
+                        <Bell className="w-4 h-4 text-indigo-400" />
+                        Lembretes
+                      </button>
                     </div>
                     {renderStatusCards(ApartmentId.FORTE)}
                     <WeeklyCalendar
@@ -1009,6 +1059,12 @@ export default function App() {
           services,
           expenses,
         }}
+      />
+
+      <ModalNotifications
+        isOpen={isNotificationsModalOpen}
+        onClose={() => setNotificationsModalOpen(false)}
+        reservations={reservations}
       />
 
       {isCalendarExpanded && (

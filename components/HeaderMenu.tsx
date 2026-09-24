@@ -10,6 +10,7 @@ import {
   Building,
   House,
   Database,
+  Bell,
 } from "lucide-react";
 
 interface HeaderMenuProps {
@@ -24,6 +25,7 @@ interface HeaderMenuProps {
   onAddService: (type: ServiceType, apt?: ApartmentId) => void;
   onAddReservation: (apt: ApartmentId) => void;
   onOpenSyncModal?: () => void;
+  onOpenNotificationsModal?: () => void;
 }
 
 export default function HeaderMenu({
@@ -34,6 +36,7 @@ export default function HeaderMenu({
   onAddService,
   onAddReservation,
   onOpenSyncModal,
+  onOpenNotificationsModal,
 }: HeaderMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -129,6 +132,17 @@ export default function HeaderMenu({
                 <CalendarCheck className="w-4 h-4 text-blue-400" /> Próxima
                 Praia do Forte
               </button>
+              {onOpenNotificationsModal && (
+                <button
+                  onClick={() => {
+                    setIsOpen(false);
+                    onOpenNotificationsModal();
+                  }}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors border-t border-white/10 text-indigo-300"
+                >
+                  <Bell className="w-4 h-4 text-indigo-400" /> Notificações & Lembretes
+                </button>
+              )}
               {onOpenSyncModal && (
                 <button
                   onClick={() => {
@@ -223,6 +237,17 @@ export default function HeaderMenu({
                 />{" "}
                 Reserva Atual
               </button>
+              {onOpenNotificationsModal && (
+                <button
+                  onClick={() => {
+                    setIsOpen(false);
+                    onOpenNotificationsModal();
+                  }}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-white/10 text-white text-sm font-medium transition-colors border-t border-white/10 text-indigo-300"
+                >
+                  <Bell className="w-4 h-4 text-indigo-400" /> Notificações & Lembretes
+                </button>
+              )}
               {onOpenSyncModal && (
                 <button
                   onClick={() => {
