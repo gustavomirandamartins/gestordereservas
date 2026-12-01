@@ -104,6 +104,34 @@
       .glass-panel, .glass-card, .glass-input {
         transition: background 0.3s ease, border-color 0.3s ease;
       }
+      /* Espaçamento seguro no topo para evitar esmaecimento da barra de status / Dynamic Island no iPhone */
+      .safe-header-top {
+        padding-top: max(1.5rem, calc(env(safe-area-inset-top, 0px) + 1.75rem));
+      }
+      @media all and (display-mode: standalone) {
+        .safe-header-top {
+          padding-top: max(5.5rem, calc(env(safe-area-inset-top, 59px) + 2rem));
+        }
+      }
+      .safe-bottom-nav {
+        bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.5rem));
+      }
+      /* Estilo iOS 27 Liquid Glass para o Navbar flutuante */
+      .ios-liquid-nav {
+        background: linear-gradient(
+          180deg,
+          rgba(30, 41, 59, 0.72) 0%,
+          rgba(15, 23, 42, 0.84) 100%
+        );
+        backdrop-filter: blur(28px) saturate(180%);
+        -webkit-backdrop-filter: blur(28px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow:
+          0 16px 40px -8px rgba(0, 0, 0, 0.6),
+          0 4px 12px rgba(0, 0, 0, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.24),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+      }
     </style>
     <script>
       // Desabilitar zoom por gestos em dispositivos móveis (Safari iOS, Chrome Android, PWA)

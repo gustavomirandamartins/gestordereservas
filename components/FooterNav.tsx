@@ -2,10 +2,8 @@ import React from "react";
 import { AppView, ServiceType, ApartmentId } from "../types";
 import {
   Home,
-  SprayCan,
   WavesLadder,
   Wrench,
-  CalendarCheck,
   Building,
   House,
   PlusCircle,
@@ -24,11 +22,33 @@ interface FooterNavProps {
   onAddReservation: (apt: ApartmentId) => void;
 }
 
+/**
+ * Ícone de Vassoura (Faxina) no mesmo traço minimalista do conjunto Lucide / iOS
+ */
+export const BroomIcon: React.FC<{ className?: string }> = ({
+  className = "w-5 h-5",
+}) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M19.5 3.5L11.5 11.5" />
+    <path d="M9.5 9.5L14.5 14.5" />
+    <path d="M11.5 11.5L9 10.5C7.2 12.2 5.4 13.8 3.5 15.8C4.4 17.5 6.5 19.6 8.2 20.5C10.2 18.6 11.8 16.8 13.5 15L12.5 12.5" />
+    <path d="M6.5 18.5L9 16" />
+    <path d="M4.8 16.8L7.2 14.5" />
+  </svg>
+);
+
 export default function FooterNav({
   currentView,
   setCurrentView,
-  status,
-  handleViewReservation,
   onAddService,
   onAddReservation,
 }: FooterNavProps) {
@@ -38,123 +58,140 @@ export default function FooterNav({
   const isManager = currentView === AppView.MANAGER;
 
   const navBaseClasses =
-    "fixed bottom-6 left-1/2 -translate-x-1/2 glass-card rounded-full flex items-center p-2 gap-2 z-50 shadow-2xl border border-white/10";
-  const btnClasses =
-    "p-3 rounded-full hover:bg-white/10 transition-all text-slate-300 flex items-center justify-center relative group";
-  const activeBtnClasses =
-    "p-3 rounded-full bg-white/20 text-white transition-all shadow-lg flex items-center justify-center relative";
+    "fixed safe-bottom-nav left-1/2 -translate-x-1/2 ios-liquid-nav rounded-[28px] flex items-center justify-center p-1.5 gap-1 z-50 max-w-[calc(100vw-20px)]";
+
+  const itemClasses =
+    "flex flex-col items-center justify-center gap-1 min-w-[56px] sm:min-w-[66px] min-h-[48px] px-2 sm:px-2.5 py-1.5 rounded-[22px] text-slate-200/90 hover:text-white hover:bg-white/10 active:scale-95 active:bg-white/15 transition-all duration-150 select-none";
+
+  const labelClasses =
+    "text-[10px] font-semibold tracking-tight leading-none whitespace-nowrap";
 
   if (isManager) {
+    const adminItemClasses =
+      "flex flex-col items-center justify-center gap-1 min-w-[58px] sm:min-w-[70px] min-h-[48px] px-2 sm:px-3 py-1.5 rounded-[22px] text-slate-200/90 hover:text-white hover:bg-white/10 active:scale-95 active:bg-white/15 transition-all duration-150 select-none";
+
     return (
-      <nav className={navBaseClasses}>
+      <nav className={navBaseClasses} aria-label="Navegação Admin">
         <button
+          type="button"
           onClick={() => setCurrentView(AppView.HOME)}
-          className={btnClasses}
+          className={adminItemClasses}
         >
-          <Home className="w-6 h-6 text-slate-300" />
+          <Home className="w-[20px] h-[20px] text-slate-200" />
+          <span className={labelClasses}>Início</span>
         </button>
+
         <button
+          type="button"
           onClick={() => onAddReservation(ApartmentId.COSTA)}
-          className={btnClasses}
+          className={adminItemClasses}
         >
           <div className="relative">
-            <Building className="w-6 h-6 text-red-400" />
-            <PlusCircle className="w-3 h-3 absolute -bottom-1 -right-1 text-white bg-slate-900 rounded-full" />
+            <Building className="w-[20px] h-[20px] text-red-400" />
+            <PlusCircle className="w-2.5 h-2.5 absolute -bottom-0.5 -right-1 text-white bg-slate-900 rounded-full" />
           </div>
+          <span className={labelClasses}>Reserva CE</span>
         </button>
+
         <button
+          type="button"
           onClick={() => onAddReservation(ApartmentId.FORTE)}
-          className={btnClasses}
+          className={adminItemClasses}
         >
           <div className="relative">
-            <House className="w-6 h-6 text-green-400" />
-            <PlusCircle className="w-3 h-3 absolute -bottom-1 -right-1 text-white bg-slate-900 rounded-full" />
+            <House className="w-[20px] h-[20px] text-green-400" />
+            <PlusCircle className="w-2.5 h-2.5 absolute -bottom-0.5 -right-1 text-white bg-slate-900 rounded-full" />
           </div>
+          <span className={labelClasses}>Reserva PF</span>
         </button>
+
         <button
-          onClick={() =>
-            status.costa.upcoming &&
-            handleViewReservation(status.costa.upcoming.checkIn, "upcoming", ApartmentId.COSTA)
-          }
-          className={`${btnClasses} ${!status.costa.upcoming ? "opacity-30 cursor-not-allowed" : ""}`}
+          type="button"
+          onClick={() => onAddService(ServiceType.CLEANING, ApartmentId.COSTA)}
+          className={adminItemClasses}
         >
-          <CalendarCheck className="w-6 h-6 text-blue-400" />
+          <Wrench className="w-[20px] h-[20px] text-red-300" />
+          <span className={labelClasses}>Serviço CE</span>
         </button>
+
         <button
-          onClick={() =>
-            status.forte.upcoming &&
-            handleViewReservation(status.forte.upcoming.checkIn, "upcoming", ApartmentId.FORTE)
-          }
-          className={`${btnClasses} ${!status.forte.upcoming ? "opacity-30 cursor-not-allowed" : ""}`}
+          type="button"
+          onClick={() => onAddService(ServiceType.CLEANING, ApartmentId.FORTE)}
+          className={adminItemClasses}
         >
-          <CalendarCheck className="w-6 h-6 text-blue-400" />
+          <Wrench className="w-[20px] h-[20px] text-green-300" />
+          <span className={labelClasses}>Serviço PF</span>
         </button>
       </nav>
     );
   }
 
-  const currentStatus = isCosta ? status.costa : status.forte;
-
   return (
-    <nav className={navBaseClasses}>
+    <nav className={navBaseClasses} aria-label="Navegação do Apartamento">
       <button
+        type="button"
         onClick={() => setCurrentView(AppView.HOME)}
-        className={btnClasses}
+        className={itemClasses}
       >
-        <Home className="w-6 h-6 text-slate-300" />
+        <Home className="w-[20px] h-[20px] text-slate-200" />
+        <span className={labelClasses}>Início</span>
       </button>
+
       <button
+        type="button"
+        onClick={() =>
+          onAddReservation(isCosta ? ApartmentId.COSTA : ApartmentId.FORTE)
+        }
+        className={itemClasses}
+      >
+        <div className="relative">
+          {isCosta ? (
+            <Building className="w-[20px] h-[20px] text-red-400" />
+          ) : (
+            <House className="w-[20px] h-[20px] text-green-400" />
+          )}
+          <PlusCircle className="w-2.5 h-2.5 absolute -bottom-0.5 -right-1 text-white bg-slate-900 rounded-full" />
+        </div>
+        <span className={labelClasses}>Reserva</span>
+      </button>
+
+      <button
+        type="button"
         onClick={() =>
           onAddService(
             ServiceType.CLEANING,
             isCosta ? ApartmentId.COSTA : ApartmentId.FORTE,
           )
         }
-        className={btnClasses}
+        className={itemClasses}
       >
-        <SprayCan className="w-6 h-6 text-slate-300" />
+        <BroomIcon className="w-[20px] h-[20px] text-amber-300" />
+        <span className={labelClasses}>Faxina</span>
       </button>
+
       {isCosta && (
         <button
+          type="button"
           onClick={() => onAddService(ServiceType.POOL, ApartmentId.COSTA)}
-          className={btnClasses}
+          className={itemClasses}
         >
-          <WavesLadder className="w-6 h-6 text-slate-300" />
+          <WavesLadder className="w-[20px] h-[20px] text-sky-300" />
+          <span className={labelClasses}>Piscina</span>
         </button>
       )}
+
       <button
+        type="button"
         onClick={() =>
           onAddService(
             ServiceType.MAINTENANCE,
             isCosta ? ApartmentId.COSTA : ApartmentId.FORTE,
           )
         }
-        className={btnClasses}
+        className={itemClasses}
       >
-        <Wrench className="w-6 h-6 text-slate-300" />
-      </button>
-      <button
-        onClick={() =>
-          currentStatus.upcoming &&
-          handleViewReservation(currentStatus.upcoming.checkIn, "upcoming", isCosta ? ApartmentId.COSTA : ApartmentId.FORTE)
-        }
-        className={`${btnClasses} ${!currentStatus.upcoming ? "opacity-30 cursor-not-allowed" : ""}`}
-      >
-        <CalendarCheck className="w-6 h-6 text-blue-400" />
-      </button>
-      <button
-        onClick={() =>
-          currentStatus.current &&
-          handleViewReservation(currentStatus.current.checkIn, "current", isCosta ? ApartmentId.COSTA : ApartmentId.FORTE)
-        }
-        className={`${currentStatus.current ? activeBtnClasses : btnClasses} ${!currentStatus.current ? "opacity-30 cursor-not-allowed" : ""}`}
-      >
-        <CalendarCheck
-          className={`w-6 h-6 ${currentStatus.current ? "text-green-400" : "text-slate-300"}`}
-        />
-        {currentStatus.current && (
-          <span className="absolute top-1 right-1 w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-        )}
+        <Wrench className="w-[20px] h-[20px] text-slate-200" />
+        <span className={labelClasses}>Manutenção</span>
       </button>
     </nav>
   );

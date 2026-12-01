@@ -5,6 +5,7 @@ import {
   APARTMENTS,
   Reservation,
   Service,
+  ServiceType,
   ReservationChecklist,
   Expense,
   Platform,
@@ -47,7 +48,6 @@ import {
   Circle,
   Sparkles,
   DollarSign,
-  Database,
   Bell,
 } from "lucide-react";
 
@@ -169,6 +169,42 @@ export default function App() {
   const [isServiceModalOpen, setServiceModalOpen] = useState(false);
   const [isReservationModalOpen, setReservationModalOpen] = useState(false);
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
+  const [pendingAuthAction, setPendingAuthAction] = useState<
+    (() => void) | null
+  >(null);
+  const [authPromptSubtitle, setAuthPromptSubtitle] = useState<
+    string | undefined
+  >(undefined);
+  const [adminUnlockedUntil, setAdminUnlockedUntil] = useState<number | null>(
+    null,
+  );
+  const ADMIN_SESSION_MS = 30 * 60 * 1000; // 30 minutos ou até fechar o app
+
+  const requireAdminAuth = (action: () => void, subtitle?: string) => {
+    if (adminUnlockedUntil && Date.now() < adminUnlockedUntil) {
+      setAdminUnlockedUntil(Date.now() + ADMIN_SESSION_MS);
+      action();
+    } else {
+      setPendingAuthAction(() => action);
+      setAuthPromptSubtitle(subtitle);
+      setAuthModalOpen(true);
+    }
+  };
+
+  const handleOpenAdmin = () => {
+    requireAdminAuth(() => {
+      setCurrentView(AppView.MANAGER);
+    }, "Acesse o Gestor Geral");
+  };
+
+  const handleRequestAddReservation = (apt: ApartmentId, date?: Date) => {
+    requireAdminAuth(() => {
+      setDefaultReservationApt(apt);
+      setDefaultActionDate(date || null);
+      setEditingReservation(null);
+      setReservationModalOpen(true);
+    }, "Confirme sua identidade para criar uma reserva");
+  };
   const [isReportOpen, setReportOpen] = useState(false);
   const [reportAptId, setReportAptId] = useState<ApartmentId | null>(null);
   const [isExpensesOpen, setExpensesOpen] = useState(false);
@@ -364,9 +400,11 @@ export default function App() {
   };
 
   const handleEditReservation = (res: Reservation) => {
-    setEditingReservation(res);
-    setReservationModalOpen(true);
-    setCalendarExpanded(false); // Fecha o calendário expandido se estiver aberto
+    requireAdminAuth(() => {
+      setEditingReservation(res);
+      setReservationModalOpen(true);
+      setCalendarExpanded(false); // Fecha o calendário expandido se estiver aberto
+    }, "Confirme sua identidade para alterar esta reserva");
   };
 
   const handleEditService = (serv: Service) => {
@@ -463,20 +501,27 @@ export default function App() {
                 <p className="text-[10px] uppercase text-slate-400 mb-1">
                   Check-in
                 </p>
-                <span className="font-bold">
-                  {new Date(current.checkIn).toLocaleDateString("pt-BR")}
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <span className="font-bold tabular-nums whitespace-nowrap">
+                    {new Date(current.checkIn).toLocaleDateString("pt-BR")}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 whitespace-nowrap tabular-nums">
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>{current.checkInTime || "14:00"}h</span>
+                  </span>
+                </div>
               </div>
               <div className="bg-slate-800/40 border border-slate-700/50 p-3 rounded-xl">
                 <p className="text-[10px] uppercase text-slate-400 mb-1">
                   Check-out
                 </p>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <span className="font-bold tabular-nums whitespace-nowrap">
                     {new Date(current.checkOut).toLocaleDateString("pt-BR")}
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    <Clock className="w-3 h-3 inline" /> {current.checkOutTime}h
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 whitespace-nowrap tabular-nums">
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>{current.checkOutTime || "11:00"}h</span>
                   </span>
                 </div>
               </div>
@@ -539,12 +584,13 @@ export default function App() {
                 <p className="text-[10px] uppercase text-slate-400 mb-1">
                   Check-in
                 </p>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <span className="font-bold tabular-nums whitespace-nowrap">
                     {new Date(upcoming.checkIn).toLocaleDateString("pt-BR")}
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    <Clock className="w-3 h-3 inline" /> {upcoming.checkInTime}h
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 whitespace-nowrap tabular-nums">
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>{upcoming.checkInTime || "14:00"}h</span>
                   </span>
                 </div>
               </div>
@@ -552,13 +598,13 @@ export default function App() {
                 <p className="text-[10px] uppercase text-slate-400 mb-1">
                   Check-out
                 </p>
-                <div className="flex items-center gap-1">
-                  <span className="font-bold">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <span className="font-bold tabular-nums whitespace-nowrap">
                     {new Date(upcoming.checkOut).toLocaleDateString("pt-BR")}
                   </span>
-                  <span className="text-[11px] text-slate-400">
-                    <Clock className="w-3 h-3 inline" /> {upcoming.checkOutTime}
-                    h
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 whitespace-nowrap tabular-nums">
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>{upcoming.checkOutTime || "11:00"}h</span>
                   </span>
                 </div>
               </div>
@@ -720,7 +766,7 @@ export default function App() {
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => setAuthModalOpen(true)}
+                onClick={handleOpenAdmin}
                 className="flex-1 rounded-2xl bg-white/10 border border-white/10 p-3.5 text-center transition-all hover:bg-white/20 active:scale-95 flex items-center justify-center gap-2.5"
               >
                 <LayoutDashboard className="w-4 h-4 text-primary" />
@@ -741,7 +787,7 @@ export default function App() {
         <>
           <div className="sticky top-0 z-30 pointer-events-none">
             <div className="pointer-events-auto bg-slate-900/30 backdrop-blur-xl border-b border-white/10 shadow-2xl pb-2 rounded-b-[2rem]">
-              <header className="relative flex items-center p-4 pt-10 gap-3">
+              <header className="relative flex items-center px-4 pb-3 safe-header-top gap-3">
                 <div className="w-10 flex-shrink-0">
                   <button
                     onClick={() => setCurrentView(AppView.HOME)}
@@ -796,9 +842,7 @@ export default function App() {
                       setServiceModalOpen(true);
                     }}
                     onAddReservation={(apt) => {
-                      setDefaultReservationApt(apt);
-                      setEditingReservation(null);
-                      setReservationModalOpen(true);
+                      handleRequestAddReservation(apt);
                     }}
                   />
                 </div>
@@ -943,13 +987,6 @@ export default function App() {
                         Despesas
                       </button>
                       <button
-                        onClick={() => setSyncModalOpen(true)}
-                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
-                      >
-                        <Database className="w-4 h-4 text-sky-400" />
-                        Banco & Nuvem
-                      </button>
-                      <button
                         onClick={() => setNotificationsModalOpen(true)}
                         className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
                       >
@@ -1001,13 +1038,6 @@ export default function App() {
                         Despesas
                       </button>
                       <button
-                        onClick={() => setSyncModalOpen(true)}
-                        className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
-                      >
-                        <Database className="w-4 h-4 text-sky-400" />
-                        Banco & Nuvem
-                      </button>
-                      <button
                         onClick={() => setNotificationsModalOpen(true)}
                         className="flex-1 glass-panel flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white hover:bg-white/10 active:scale-95 transition-all"
                       >
@@ -1047,9 +1077,7 @@ export default function App() {
               setServiceModalOpen(true);
             }}
             onAddReservation={(apt) => {
-              setDefaultReservationApt(apt);
-              setEditingReservation(null);
-              setReservationModalOpen(true);
+              handleRequestAddReservation(apt);
             }}
           />
         </>
@@ -1102,6 +1130,7 @@ export default function App() {
           setServiceModalOpen(false);
           setEditingService(null);
           setDefaultServiceType(null);
+          setDefaultReservationApt(null);
           setFixedServiceContext(false);
           setDefaultActionDate(null);
         }}
@@ -1148,8 +1177,12 @@ export default function App() {
         reservations={reservations}
         services={services}
         onEditReservation={(res) => {
-          setDayDetailsOpen(false);
-          handleEditReservation(res);
+          requireAdminAuth(() => {
+            setDayDetailsOpen(false);
+            setEditingReservation(res);
+            setReservationModalOpen(true);
+            setCalendarExpanded(false);
+          }, "Confirme sua identidade para alterar esta reserva");
         }}
         onEditService={(serv) => {
           setDayDetailsOpen(false);
@@ -1166,10 +1199,13 @@ export default function App() {
           setServiceModalOpen(true);
         }}
         onAddReservation={(apt, date) => {
-          setDefaultReservationApt(apt);
-          if (date) setDefaultActionDate(date);
-          setEditingReservation(null);
-          setReservationModalOpen(true);
+          requireAdminAuth(() => {
+            setDayDetailsOpen(false);
+            setDefaultReservationApt(apt);
+            setDefaultActionDate(date || null);
+            setEditingReservation(null);
+            setReservationModalOpen(true);
+          }, "Confirme sua identidade para criar uma reserva");
         }}
       />
       <ModalReport
@@ -1190,8 +1226,23 @@ export default function App() {
       />
       <ModalAuth
         isOpen={isAuthModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        onSuccess={() => setCurrentView(AppView.MANAGER)}
+        subtitle={authPromptSubtitle}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setPendingAuthAction(null);
+          setAuthPromptSubtitle(undefined);
+        }}
+        onSuccess={() => {
+          setAdminUnlockedUntil(Date.now() + ADMIN_SESSION_MS);
+          const action = pendingAuthAction;
+          setPendingAuthAction(null);
+          setAuthPromptSubtitle(undefined);
+          if (action) {
+            action();
+          } else {
+            setCurrentView(AppView.MANAGER);
+          }
+        }}
       />
     </div>
   );
