@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "Gestor de Reservas",
   "short_name": "Gestor",
   "description": "App gestor de reservas para apartamentos Costa España e Praia do Forte",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f172a",
